@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Quản Lý Lan Hồ Điệp</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- PDF Generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -193,10 +196,12 @@
     </div>
 
     <script>
-        // 1. KHỞI TẠO SUPABASE
+        // 1. KHỞI TẠO SUPABASE (Đã đổi tên biến thành 'db' để tránh xung đột)
         const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tZ29menF0ZWJjbmZodHRhdWR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1OTQ3NzQsImV4cCI6MjEwMjE3MDc3NH0.R9sPaChT0I96n42zSVI5umCITV9G7y-H2cl18qK3RMY';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Sử dụng 'db' thay vì 'supabase' để tránh lỗi redeclaration
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         // 2. TIỆN ÍCH
         const formatMoney = (num) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -227,7 +232,7 @@
 
         // 4. QUẢN LÝ DANH MỤC
         async function loadKhachHang() {
-            const { data, error } = await supabase.from('khachhang').select('*').order('ten', { ascending: true });
+            const { data, error } = await db.from('khachhang').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load khách hàng:", error); return; }
             const select = document.getElementById('bh-khachhang');
             select.innerHTML = '<option value="">-- Chọn khách hàng --</option>';
@@ -257,7 +262,7 @@
             const sdt = document.getElementById('bh-sdtkhachmoi').value.trim();
             if (!ten) return alert('Vui lòng nhập tên khách hàng');
             
-            const { data, error } = await supabase.from('khachhang').insert([{ ten, sodienthoai: sdt }]).select();
+            const { data, error } = await db.from('khachhang').insert([{ ten, sodienthoai: sdt }]).select();
             if (error) return alert('Lỗi lưu khách: ' + error.message);
             
             alert('Đã thêm khách hàng!');
@@ -269,7 +274,7 @@
         }
 
         async function loadNhaCungCap() {
-            const { data, error } = await supabase.from('nhacungcap').select('*').order('ten', { ascending: true });
+            const { data, error } = await db.from('nhacungcap').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load NCC:", error); return; }
             const select = document.getElementById('pn-nhacungcap');
             select.innerHTML = '<option value="">-- Chọn nhà vườn --</option>';
@@ -299,7 +304,7 @@
             const sdt = document.getElementById('pn-sdtnccmoi').value.trim();
             if (!ten) return alert('Vui lòng nhập tên nhà vườn');
             
-            const { data, error } = await supabase.from('nhacungcap').insert([{ ten, sodienthoai: sdt }]).select();
+            const { data, error } = await db.from('nhacungcap').insert([{ ten, sodienthoai: sdt }]).select();
             if (error) return alert('Lỗi lưu NCC: ' + error.message);
             
             alert('Đã thêm nhà vườn!');
@@ -322,7 +327,7 @@
                         <input type="number" placeholder="SL" class="input-field mb-2 item-sl w-20" oninput="calcBHTotal()">
                         <input type="number" placeholder="Đơn giá" class="input-field mb-2 item-dg flex-1" oninput="calcBHTotal()">
                     </div>
-                    <label class="text-xs text-gray-500 block mb-1">Ảnh minh họa (tùy chọn):</label>
+                    <label class="text-xs text-gray-500 block mb-1">Ảnh minh họa (tùy chọn, < 500KB):</label>
                     <input type="file" accept="image/*" class="text-xs w-full item-img" onchange="previewImage(this)">
                     <input type="hidden" class="item-img-base64">
                 </div>
@@ -333,10 +338,9 @@
 
         function previewImage(input) {
             if (input.files && input.files[0]) {
-                // Giới hạn kích thước ảnh để tránh lỗi payload quá lớn khi lưu vào DB
                 const file = input.files[0];
-                if (file.size > 500000) { // 500KB
-                    alert('Ảnh quá lớn (>500KB). Vui lòng chọn ảnh nhỏ hơn hoặc chụp màn hình rồi cắt nhỏ.');
+                if (file.size > 500000) { 
+                    alert('Ảnh quá lớn (>500KB). Vui lòng chọn ảnh nhỏ hơn.');
                     input.value = '';
                     return;
                 }
@@ -373,11 +377,12 @@
             if (tongtien === 0) return alert('Vui lòng thêm ít nhất 1 mặt hàng có số lượng và đơn giá');
 
             const btn = event.target;
+            const originalText = btn.innerText;
             btn.innerText = 'Đang lưu...';
             btn.disabled = true;
 
             try {
-                const { data: dhData, error: dhError } = await supabase.from('donhang').insert([{
+                const { data: dhData, error: dhError } = await db.from('donhang').insert([{
                     madon, khachhang_id, ngayban, tongtien, ghichu, trangthai: 'Da giao'
                 }]).select();
 
@@ -401,27 +406,27 @@
                 });
 
                 if (items.length > 0) {
-                    const { error: itemError } = await supabase.from('chitietdonhang').insert(items);
+                    const { error: itemError } = await db.from('chitietdonhang').insert(items);
                     if (itemError) throw itemError;
                 }
 
                 alert('✅ Đã lưu đơn hàng thành công!');
                 document.getElementById('bh-items').innerHTML = '';
                 document.getElementById('bh-ghichu').value = '';
-                addBHItem(); // Thêm lại 1 dòng trống
+                addBHItem(); 
                 calcBHTotal();
                 loadDonHangList();
             } catch (err) {
                 console.error("Lỗi lưu đơn hàng:", err);
                 alert('❌ Lỗi: ' + err.message);
             } finally {
-                btn.innerText = '💾 Lưu Đơn Hàng';
+                btn.innerText = originalText;
                 btn.disabled = false;
             }
         }
 
         async function loadDonHangList() {
-            const { data, error } = await supabase.from('donhang').select(`
+            const { data, error } = await db.from('donhang').select(`
                 id, madon, ngayban, tongtien, trangthai,
                 khachhang:khachhang_id(ten)
             `).order('ngayban', { ascending: false }).limit(15);
@@ -455,7 +460,7 @@
 
         // 6. PHIẾU NHẬP
         async function loadDonHangForPN() {
-            const { data: allDH, error } = await supabase.from('donhang').select('id, madon, tongtien').order('ngayban', {ascending: false}).limit(30);
+            const { data: allDH, error } = await db.from('donhang').select('id, madon, tongtien').order('ngayban', {ascending: false}).limit(30);
             if (error) { console.error("Lỗi load DH cho PN:", error); return; }
             
             const select = document.getElementById('pn-donhang');
@@ -475,7 +480,7 @@
             }
 
             document.getElementById('pn-form').classList.remove('hidden');
-            const { data: items, error } = await supabase.from('chitietdonhang').select('*').eq('donhang_id', dhId);
+            const { data: items, error } = await db.from('chitietdonhang').select('*').eq('donhang_id', dhId);
             if (error) { console.error("Lỗi load chi tiết DH:", error); return; }
             
             const container = document.getElementById('pn-items');
@@ -522,11 +527,12 @@
             if (tongtien === 0) return alert('Vui lòng nhập đơn giá nhập cho ít nhất 1 mặt hàng');
 
             const btn = event.target;
+            const originalText = btn.innerText;
             btn.innerText = 'Đang lưu...';
             btn.disabled = true;
 
             try {
-                const { data: pnData, error: pnError } = await supabase.from('phieunhap').insert([{
+                const { data: pnData, error: pnError } = await db.from('phieunhap').insert([{
                     mapn, nhacungcap_id: nccId, donhang_id: dhId, tongtien, dathanhtoan: false
                 }]).select();
 
@@ -549,7 +555,7 @@
                 });
 
                 if (items.length > 0) {
-                    const { error: itemError } = await supabase.from('chitietphieunhap').insert(items);
+                    const { error: itemError } = await db.from('chitietphieunhap').insert(items);
                     if (itemError) throw itemError;
                 }
 
@@ -561,21 +567,21 @@
                 console.error("Lỗi lưu PN:", err);
                 alert('❌ Lỗi: ' + err.message);
             } finally {
-                btn.innerText = '💾 Lưu Phiếu Nhập & Ghi Nhận Công Nợ';
+                btn.innerText = originalText;
                 btn.disabled = false;
             }
         }
 
         // 7. CÔNG NỢ
         async function loadCongNo() {
-            const { data: noData, error: err1 } = await supabase.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
+            const { data: noData, error: err1 } = await db.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
             if (err1) { console.error("Lỗi load nợ:", err1); return; }
             
             const totalNo = noData ? noData.reduce((sum, item) => sum + (item.tongtien || 0), 0) : 0;
             document.getElementById('cn-tongno').innerText = formatMoney(totalNo);
             document.getElementById('dash-total-debt').innerText = formatMoney(totalNo);
 
-            const { data: listNo, error: err2 } = await supabase.from('phieunhap').select(`
+            const { data: listNo, error: err2 } = await db.from('phieunhap').select(`
                 id, mapn, ngaynhap, tongtien, dathanhtoan,
                 nhacungcap:nhacungcap_id(ten)
             `).eq('dathanhtoan', false).order('ngaynhap', { ascending: false });
@@ -604,7 +610,7 @@
                 container.innerHTML = '<div class="text-center text-gray-500 py-4">🎉 Tuyệt vời! Không có công nợ nào.</div>';
             }
 
-            const { data: lsData, error: err3 } = await supabase.from('lichsuthanhtoan').select(`
+            const { data: lsData, error: err3 } = await db.from('lichsuthanhtoan').select(`
                 id, sotien, ngaythanhtoan, ghichu,
                 phieunhap:phieunhap_id(mapn, nhacungcap:nhacungcap_id(ten))
             `).order('ngaythanhtoan', { ascending: false }).limit(15);
@@ -634,8 +640,8 @@
             const ngaytt = new Date().toISOString().split('T')[0];
             
             try {
-                await supabase.from('phieunhap').update({ dathanhtoan: true, ngaythanhtoan: ngaytt }).eq('id', pnId);
-                await supabase.from('lichsuthanhtoan').insert([{
+                await db.from('phieunhap').update({ dathanhtoan: true, ngaythanhtoan: ngaytt }).eq('id', pnId);
+                await db.from('lichsuthanhtoan').insert([{
                     phieunhap_id: pnId, sotien, ngaythanhtoan: ngaytt, ghichu: 'Thanh toán đủ'
                 }]);
                 alert('✅ Đã ghi nhận thanh toán thành công!');
@@ -655,17 +661,17 @@
             const start = thang + '-01';
             const end = thang + '-31';
 
-            const { data: dhData } = await supabase.from('donhang').select('tongtien').gte('ngayban', start).lte('ngayban', end);
+            const { data: dhData } = await db.from('donhang').select('tongtien').gte('ngayban', start).lte('ngayban', end);
             const doanhthu = dhData ? dhData.reduce((sum, i) => sum + (i.tongtien || 0), 0) : 0;
 
-            const { data: pnData } = await supabase.from('phieunhap').select('tongtien').gte('ngaynhap', start).lte('ngaynhap', end);
+            const { data: pnData } = await db.from('phieunhap').select('tongtien').gte('ngaynhap', start).lte('ngaynhap', end);
             const giavon = pnData ? pnData.reduce((sum, i) => sum + (i.tongtien || 0), 0) : 0;
 
             document.getElementById('tk-doanhthu').innerText = formatMoney(doanhthu);
             document.getElementById('tk-giavon').innerText = formatMoney(giavon);
             document.getElementById('tk-loinhuan').innerText = formatMoney(doanhthu - giavon);
 
-            const { data: topKH } = await supabase.from('donhang').select(`
+            const { data: topKH } = await db.from('donhang').select(`
                 tongtien,
                 khachhang:khachhang_id(ten)
             `).gte('ngayban', start).lte('ngayban', end);
@@ -695,28 +701,28 @@
             const today = new Date().toISOString().split('T')[0];
             const currentMonth = today.slice(0, 7);
 
-            const { data: dhToday } = await supabase.from('donhang').select('id').eq('ngayban', today);
+            const { data: dhToday } = await db.from('donhang').select('id').eq('ngayban', today);
             document.getElementById('dash-orders').innerText = dhToday ? dhToday.length : 0;
 
-            const { data: dhMonth } = await supabase.from('donhang').select('tongtien').gte('ngayban', currentMonth + '-01');
+            const { data: dhMonth } = await db.from('donhang').select('tongtien').gte('ngayban', currentMonth + '-01');
             const revenue = dhMonth ? dhMonth.reduce((sum, i) => sum + (i.tongtien || 0), 0) : 0;
             document.getElementById('dash-revenue').innerText = formatMoney(revenue);
 
-            const { data: noData } = await supabase.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
+            const { data: noData } = await db.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
             const totalNo = noData ? noData.reduce((sum, item) => sum + (item.tongtien || 0), 0) : 0;
             document.getElementById('dash-total-debt').innerText = formatMoney(totalNo);
         }
 
         // 10. XUẤT PDF
         async function viewInvoice(dhId) {
-            const { data: dh, error: err1 } = await supabase.from('donhang').select(`
+            const { data: dh, error: err1 } = await db.from('donhang').select(`
                 madon, ngayban, tongtien, ghichu,
                 khachhang:khachhang_id(ten, sodienthoai, diachi)
             `).eq('id', dhId).single();
             
             if (err1) return alert("Không thể tải hóa đơn: " + err1.message);
 
-            const { data: items, error: err2 } = await supabase.from('chitietdonhang').select('*').eq('donhang_id', dhId);
+            const { data: items, error: err2 } = await db.from('chitietdonhang').select('*').eq('donhang_id', dhId);
             if (err2) return alert("Không thể tải chi tiết: " + err2.message);
 
             let html = `
@@ -785,6 +791,7 @@
         async function downloadPDF() {
             if (!currentInvoiceData) return;
             const btn = event.target;
+            const originalText = btn.innerText;
             btn.innerText = 'Đang tạo PDF...';
             btn.disabled = true;
 
@@ -799,13 +806,13 @@
                 const pdfWidth = pdf.internal.pageSize.getWidth();
                 const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
                 
-                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, Math.min(pdfHeight, 280)); // Giới hạn chiều cao để vừa 1 trang A4
                 pdf.save(`HoaDon_${currentInvoiceData.dh.madon}.pdf`);
             } catch (err) {
                 console.error("Lỗi PDF:", err);
                 alert("Không thể tạo PDF. Vui lòng thử lại hoặc chụp màn hình.");
             } finally {
-                btn.innerText = '📥 Tải PDF';
+                btn.innerText = originalText;
                 btn.disabled = false;
             }
         }
@@ -817,9 +824,11 @@
         }
 
         // Khởi tạo ban đầu
-        document.getElementById('bh-ngayban').value = new Date().toISOString().split('T')[0];
-        addBHItem(); 
-        loadDashboard();
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('bh-ngayban').value = new Date().toISOString().split('T')[0];
+            addBHItem(); 
+            loadDashboard();
+        });
     </script>
 </body>
 </html>
