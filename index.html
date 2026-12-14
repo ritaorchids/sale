@@ -6,9 +6,8 @@
     <title>Quản Lý Lan Hồ Điệp</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- QR generator: global `qrcode`, dong bo, khong can mang -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; padding-bottom: 80px; }
         .nav-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-around; padding: 10px 0; z-index: 50; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
@@ -27,6 +26,17 @@
         .stat-card { background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white; border-radius: 12px; padding: 20px; margin-bottom: 12px; }
         .hidden { display: none !important; }
         .qr-container { background: #f0fdf4; border: 2px dashed #10b981; border-radius: 12px; padding: 16px; text-align: center; margin-top: 16px; }
+
+        /* ===== IN A4 ===== */
+        #print-area { display: none; }
+        @media print {
+            body.printing > *:not(#print-area) { display: none !important; }
+            #print-area { display: block !important; width: 100%; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #print-area table { width: 100%; border-collapse: collapse; }
+            #print-area th, #print-area td { border: 1px solid #333; padding: 6px; font-size: 12px; }
+            #print-area img { max-width: 110px; }
+            @page { size: A4; margin: 12mm; }
+        }
     </style>
 </head>
 <body>
@@ -142,23 +152,11 @@
             <input type="month" id="tk-thang" class="input-field" onchange="loadThongKe()">
         </div>
         <div class="grid grid-cols-2 gap-3 mb-4">
-            <div class="card text-center">
-                <div class="text-xs text-gray-500">Doanh thu</div>
-                <div class="font-bold text-emerald-600 text-lg mt-1" id="tk-doanhthu">0 ₫</div>
-            </div>
-            <div class="card text-center">
-                <div class="text-xs text-gray-500">Giá vốn (Nhập)</div>
-                <div class="font-bold text-red-600 text-lg mt-1" id="tk-giavon">0 ₫</div>
-            </div>
+            <div class="card text-center"><div class="text-xs text-gray-500">Doanh thu</div><div class="font-bold text-emerald-600 text-lg mt-1" id="tk-doanhthu">0 ₫</div></div>
+            <div class="card text-center"><div class="text-xs text-gray-500">Giá vốn (Nhập)</div><div class="font-bold text-red-600 text-lg mt-1" id="tk-giavon">0 ₫</div></div>
         </div>
-        <div class="card">
-            <div class="text-sm text-gray-600 mb-1">Lợi nhuận ước tính</div>
-            <div class="text-2xl font-bold text-blue-600" id="tk-loinhuan">0 ₫</div>
-        </div>
-        <div class="card mt-4">
-            <h4 class="font-bold mb-3 text-gray-700">Top khách hàng mua nhiều</h4>
-            <ul id="tk-topkhach" class="text-sm space-y-3"></ul>
-        </div>
+        <div class="card"><div class="text-sm text-gray-600 mb-1">Lợi nhuận ước tính</div><div class="text-2xl font-bold text-blue-600" id="tk-loinhuan">0 ₫</div></div>
+        <div class="card mt-4"><h4 class="font-bold mb-3 text-gray-700">Top khách hàng mua nhiều</h4><ul id="tk-topkhach" class="text-sm space-y-3"></ul></div>
     </div>
 
     <!-- Bottom Navigation -->
@@ -243,11 +241,14 @@
             </div>
             <div id="invoice-preview" class="p-6 text-sm bg-white"></div>
             <div class="p-4 border-t flex gap-2 bg-gray-50 rounded-b-lg sticky bottom-0 z-10">
-                <button onclick="downloadPDF()" class="btn-primary bg-blue-600 flex-1">📥 Tải PDF</button>
+                <button onclick="printA4()" class="btn-primary bg-blue-600 flex-1">📥 Tải PDF (A4)</button>
                 <button onclick="closePDFModal()" class="btn-secondary flex-1">Đóng</button>
             </div>
         </div>
     </div>
+
+    <!-- Vung in A4 -->
+    <div id="print-area"></div>
 
     <script>
         const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
@@ -257,7 +258,6 @@
         const formatMoney = (num) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
         const generateId = () => 'HD' + Date.now().toString().slice(-6);
         const generatePNId = () => 'PN' + Date.now().toString().slice(-6);
-
         let currentPDFData = null;
 
         const SHOP_NAME = 'HỒ ĐIỆP DŨNG TRANG ĐÀ LẠT';
@@ -267,105 +267,53 @@
         const BANK_OWNER = 'LY TRUNG TRI DUNG';
         const BANK_CITY = 'DA LAT';
 
-        // ====== HÀM TIỆN ÍCH TIẾNG VIỆT ======
+        // ===== QR / EMVCO =====
         function removeDiacritics(str) {
             if (!str) return '';
-            return str.normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd')
-                .replace(/Đ/g, 'D');
+            return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
         }
-
-        // ====== CRC-16/CCITT-FALSE (ĐÃ SỬA) ======
-        function crc16_ccitt_false(str) {
+        function crc16(str) {
             let crc = 0xFFFF;
             for (let i = 0; i < str.length; i++) {
                 crc ^= str.charCodeAt(i) << 8;
                 for (let j = 0; j < 8; j++) {
-                    if (crc & 0x8000) {
-                        crc = (crc << 1) ^ 0x1021;
-                    } else {
-                        crc = crc << 1;
-                    }
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
                     crc &= 0xFFFF;
                 }
             }
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
-
-        // ====== TLV ENCODER ======
-        function tlv(tag, value) {
-            const len = value.length;
-            if (len > 99) {
-                return tag + String(len).padStart(4, '0') + value;
-            }
-            return tag + String(len).padStart(2, '0') + value;
-        }
-
-        // ====== BUILD VIETQR PAYLOAD (ĐÃ SỬA) ======
+        function tlv(tag, value) { return tag + String(value.length).padStart(2, '0') + value; }
         function buildVietQRPayload(amount, addInfoRaw) {
             const addInfo = removeDiacritics(addInfoRaw).replace(/\s+/g, ' ').trim().substring(0, 25);
-            
-            let payload = '';
-            payload += tlv('00', '01');  // Payload format indicator
-            payload += tlv('01', '01');  // Dynamic QR
-            payload += tlv('29', tlv('00', BANK_BIN) + tlv('01', BANK_ACC));  // Merchant account info
-            payload += tlv('52', '0000');  // Merchant category code
-            payload += tlv('53', '704');   // Transaction currency (VND)
-            payload += tlv('54', String(Math.round(amount)));  // Transaction amount
-            payload += tlv('58', 'VN');    // Country code
-            payload += tlv('59', BANK_OWNER);  // Merchant name
-            payload += tlv('60', BANK_CITY);   // Merchant city
-            if (addInfo) {
-                payload += tlv('62', tlv('01', addInfo));  // Additional data
-            }
-            payload += '6304';  // CRC tag + length
-            payload += crc16_ccitt_false(payload);
-            
-            return payload;
+            let s = tlv('00', '01') + tlv('01', '01') + tlv('29', tlv('00', BANK_BIN) + tlv('01', BANK_ACC))
+                  + tlv('52', '0000') + tlv('53', '704') + tlv('54', String(Math.round(amount)))
+                  + tlv('58', 'VN') + tlv('59', BANK_OWNER) + tlv('60', BANK_CITY);
+            if (addInfo) s += tlv('62', tlv('01', addInfo));
+            s += '6304';
+            return s + crc16(s);
+        }
+        // Tao QR PNG base64 DONG BO (khong can mang)
+        function makeQRPng(text, cellPx) {
+            try {
+                if (typeof qrcode === 'undefined') { console.error('qrcode lib not loaded'); return null; }
+                const qr = qrcode(0, 'M');
+                qr.addData(text);
+                qr.make();
+                const count = qr.getModuleCount();
+                const margin = cellPx;
+                const size = count * cellPx + margin * 2;
+                const canvas = document.createElement('canvas');
+                canvas.width = size; canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+                ctx.fillStyle = '#000000';
+                for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) ctx.fillRect(margin + c * cellPx, margin + r * cellPx, cellPx, cellPx);
+                return canvas.toDataURL('image/png');
+            } catch (e) { console.error('makeQRPng error:', e); return null; }
         }
 
-        // ====== GENERATE QR CODE (ĐÃ SỬA VỚI FALLBACK) ======
-        async function generateQRBase64(amount, addInfoRaw) {
-            const payload = buildVietQRPayload(amount, addInfoRaw);
-            console.log('VietQR Payload:', payload);
-            
-            // Thử dùng thư viện QRCode
-            try {
-                if (typeof QRCode !== 'undefined' && QRCode.toDataURL) {
-                    const dataUrl = await QRCode.toDataURL(payload, {
-                        margin: 1,
-                        width: 240,
-                        errorCorrectionLevel: 'M',
-                        color: { dark: '#000000', light: '#ffffff' }
-                    });
-                    console.log('QR generated successfully');
-                    return dataUrl;
-                }
-            } catch (e) {
-                console.error('QRCode library error:', e);
-            }
-            
-            // Fallback: thử window.qrcode
-            try {
-                if (typeof window.qrcode !== 'undefined' && window.qrcode.toDataURL) {
-                    const dataUrl = await window.qrcode.toDataURL(payload, {
-                        margin: 1,
-                        width: 240,
-                        errorCorrectionLevel: 'M'
-                    });
-                    console.log('QR generated with window.qrcode');
-                    return dataUrl;
-                }
-            } catch (e) {
-                console.error('window.qrcode error:', e);
-            }
-            
-            console.error('No QR library available');
-            return null;
-        }
-
-        // ====== ĐIỀU HƯỚNG ======
+        // ===== DIEU HUONG =====
         function showSection(id, navEl = null) {
             document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
             document.getElementById(id).classList.add('active');
@@ -377,15 +325,15 @@
             if (id === 'sec-thongke') { document.getElementById('tk-thang').value = new Date().toISOString().slice(0, 7); loadThongKe(); }
         }
 
-        // ====== KHÁCH HÀNG ======
+        // ===== KHACH HANG =====
         async function loadKhachHang() {
             const { data, error } = await db.from('khachhang').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load khách hàng:", error); return; }
             const select = document.getElementById('bh-khachhang');
             select.innerHTML = '<option value="">-- Chọn khách hàng --</option>';
             if (data) data.forEach(kh => {
-                const displayText = kh.diachi ? `${kh.ten} - ${kh.diachi}` : `${kh.ten} - (Chưa có địa chỉ)`;
-                select.innerHTML += `<option value="${kh.id}" data-ten="${kh.ten}" data-sdt="${kh.sodienthoai || ''}" data-diachi="${kh.diachi || ''}">${displayText}</option>`;
+                const d = kh.diachi ? `${kh.ten} - ${kh.diachi}` : `${kh.ten} - (Chưa có địa chỉ)`;
+                select.innerHTML += `<option value="${kh.id}" data-ten="${kh.ten}" data-sdt="${kh.sodienthoai || ''}" data-diachi="${kh.diachi || ''}">${d}</option>`;
             });
             select.innerHTML += '<option value="new">➕ Thêm khách hàng mới...</option>';
             select.onchange = (e) => {
@@ -395,8 +343,7 @@
             };
         }
         function onCustomerSelect() {
-            const select = document.getElementById('bh-khachhang');
-            const opt = select.options[select.selectedIndex];
+            const select = document.getElementById('bh-khachhang'); const opt = select.options[select.selectedIndex];
             if (select.value && select.value !== 'new') {
                 document.getElementById('sc-ten-diachi').innerText = `👤 ${opt.getAttribute('data-ten')} ${opt.getAttribute('data-diachi') ? '- ' + opt.getAttribute('data-diachi') : ''}`;
                 document.getElementById('sc-sdt').innerText = opt.getAttribute('data-sdt') ? `📞 ${opt.getAttribute('data-sdt')}` : 'Chưa có SĐT';
@@ -438,7 +385,7 @@
             closeEditCustomerModal(); await loadKhachHang(); document.getElementById('bh-khachhang').value = khId; onCustomerSelect();
         }
 
-        // ====== NCC ======
+        // ===== NCC =====
         async function loadNhaCungCap() {
             const { data, error } = await db.from('nhacungcap').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load NCC:", error); return; }
@@ -461,7 +408,7 @@
             await loadNhaCungCap(); document.getElementById('pn-nhacungcap').value = data[0].id;
         }
 
-        // ====== BÁN HÀNG ======
+        // ===== BAN HANG =====
         function addBHItem() {
             const div = document.createElement('div');
             div.className = 'flex gap-2 items-start bg-gray-50 p-3 rounded border border-gray-200';
@@ -473,7 +420,7 @@
                         <input type="number" placeholder="SL" class="input-field mb-2 item-sl w-20" oninput="calcBHTotal()">
                         <input type="number" placeholder="Đơn giá" class="input-field mb-2 item-dg flex-1" oninput="calcBHTotal()">
                     </div>
-                    <label class="text-xs text-gray-500 block mb-1">Ảnh minh họa (tùy chọn, < 500KB):</label>
+                    <label class="text-xs text-gray-500 block mb-1">Ảnh minh họa (tùy chọn, &lt; 500KB):</label>
                     <input type="file" accept="image/*" class="text-xs w-full item-img" onchange="previewImage(this, 'item-img-base64')">
                     <input type="hidden" class="item-img-base64">
                 </div>
@@ -536,7 +483,7 @@
             } else container.innerHTML = '<div class="text-center text-gray-500 py-4">Chưa có đơn hàng nào.</div>';
         }
 
-        // ====== PHIẾU NHẬP ======
+        // ===== PHIẾU NHẬP =====
         async function loadDonHangForPN() {
             const { data: allDH } = await db.from('donhang').select('id, madon, tongtien').order('ngayban', { ascending: false }).limit(50);
             const { data: existingPNs } = await db.from('phieunhap').select('donhang_id').not('donhang_id', 'is', null);
@@ -558,7 +505,7 @@
                     <input type="hidden" class="pn-tenhang" value="${item.tenhang}"><input type="hidden" class="pn-dvt" value="${item.donvitinh}"><input type="hidden" class="pn-soluong" value="${item.soluong}">
                     <label class="text-xs text-gray-600 font-semibold block mb-1">Đơn giá nhập (VNĐ):</label>
                     <input type="number" placeholder="0" class="input-field mb-2 pn-dongianhap w-full border-blue-300 bg-blue-50" oninput="calcPNTotal()">
-                    <label class="text-xs text-gray-500 block mb-1">📷 Ảnh thực tế nhập (tùy chọn, < 500KB):</label>
+                    <label class="text-xs text-gray-500 block mb-1">📷 Ảnh thực tế nhập (tùy chọn, &lt; 500KB):</label>
                     <input type="file" accept="image/*" class="text-xs w-full pn-item-img" onchange="previewImage(this, 'pn-item-img-base64')">
                     <input type="hidden" class="pn-item-img-base64"></div>
                     <button onclick="this.parentElement.remove(); calcPNTotal()" class="text-red-500 font-bold p-2 bg-red-50 rounded h-10 mt-6">X</button>`;
@@ -604,7 +551,7 @@
             });
         }
 
-        // ====== CÔNG NỢ ======
+        // ===== CONG NO =====
         async function loadCongNo() {
             const { data: noData, error: err1 } = await db.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
             if (err1) { console.error("Lỗi load nợ:", err1); return; }
@@ -638,7 +585,7 @@
             } catch (err) { console.error("Lỗi thanh toán:", err); alert('❌ Lỗi: ' + err.message); }
         }
 
-        // ====== THỐNG KÊ & DASHBOARD ======
+        // ===== THONG KE & DASHBOARD =====
         async function loadThongKe() {
             const thang = document.getElementById('tk-thang').value; if (!thang) return;
             const start = thang + '-01'; const end = thang + '-31';
@@ -666,7 +613,7 @@
             document.getElementById('dash-total-debt').innerText = formatMoney(noData ? noData.reduce((s, i) => s + (i.tongtien || 0), 0) : 0);
         }
 
-        // ====== SỬA HÓA ĐƠN ======
+        // ===== SUA HOA DON =====
         async function openEditInvoiceModal(dhId) {
             const { data: dh, error } = await db.from('donhang').select(`id, khachhang_id, ngayban, ghichu`).eq('id', dhId).single();
             if (error) return alert("Không thể tải hóa đơn: " + error.message);
@@ -695,7 +642,7 @@
                     <input type="number" placeholder="SL" class="input-field mb-2 item-sl w-20" value="${item?.soluong || ''}" oninput="calcEditDHTotal()">
                     <input type="number" placeholder="Đơn giá" class="input-field mb-2 item-dg flex-1" value="${item?.dongia || ''}" oninput="calcEditDHTotal()">
                 </div>
-                <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, < 500KB):</label>
+                <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, &lt; 500KB):</label>
                 <input type="file" accept="image/*" class="text-xs w-full item-img" onchange="previewImage(this, 'item-img-base64')">
                 <input type="hidden" class="item-img-base64" value="${item?.hinhanh || ''}">
                 ${item?.hinhanh ? `<img src="${item.hinhanh}" style="max-width:80px; margin-top:4px; border-radius:4px;">` : ''}
@@ -731,7 +678,7 @@
             finally { btn.innerText = originalText; btn.disabled = false; }
         }
 
-        // ====== SỬA PHIẾU NHẬP ======
+        // ===== SUA PHIẾU NHẬP =====
         async function openEditPNModal(pnId) {
             const { data: pn, error } = await db.from('phieunhap').select(`id, nhacungcap_id, ngaynhap, dathanhtoan`).eq('id', pnId).single();
             if (error) return alert("Không thể tải phiếu nhập: " + error.message);
@@ -760,7 +707,7 @@
                     <input type="number" placeholder="SL" class="input-field mb-2 pn-soluong w-20" value="${item?.soluong || ''}" oninput="calcEditPNTotal()">
                     <input type="number" placeholder="Đơn giá nhập" class="input-field mb-2 pn-dongianhap flex-1" value="${item?.dongianhap || ''}" oninput="calcEditPNTotal()">
                 </div>
-                <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, < 500KB):</label>
+                <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, &lt; 500KB):</label>
                 <input type="file" accept="image/*" class="text-xs w-full pn-item-img" onchange="previewImage(this, 'pn-item-img-base64')">
                 <input type="hidden" class="pn-item-img-base64" value="${item?.hinhanh || ''}">
                 ${item?.hinhanh ? `<img src="${item.hinhanh}" style="max-width:80px; margin-top:4px; border-radius:4px;">` : ''}
@@ -795,7 +742,7 @@
             finally { btn.innerText = originalText; btn.disabled = false; }
         }
 
-        // ====== XEM CHỨNG TỪ ======
+        // ===== XEM CHỨNG TỪ =====
         async function viewInvoice(dhId) {
             const { data: dh, error: err1 } = await db.from('donhang').select(`madon, ngayban, tongtien, ghichu, khachhang:khachhang_id(ten, sodienthoai, diachi)`).eq('id', dhId).single();
             if (err1) return alert("Không thể tải hóa đơn: " + err1.message);
@@ -803,7 +750,9 @@
             if (err2) return alert("Không thể tải chi tiết: " + err2.message);
             const tenKH = dh.khachhang?.ten || 'Khach hang';
             const addInfo = `${tenKH} ${dh.madon}`;
-            const qrBase64 = await generateQRBase64(dh.tongtien, addInfo);
+            const payload = buildVietQRPayload(dh.tongtien, addInfo);
+            const qrBase64 = makeQRPng(payload, 6);
+            const addInfoClean = removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25);
             let html = `
                 <div class="text-center mb-6 border-b pb-4">
                     <h2 class="text-2xl font-bold text-emerald-700">HÓA ĐƠN BÁN HÀNG</h2>
@@ -828,12 +777,12 @@
                     ${qrBase64 ? `<img src="${qrBase64}" alt="QR" class="mx-auto max-w-[220px] border-2 border-white rounded-lg shadow-md bg-white">` : '<p class="text-red-600 text-sm">Không tạo được QR</p>'}
                     <div class="mt-3 text-xs text-gray-700 space-y-1">
                         <p><strong>Ngân hàng:</strong> Vietcombank</p><p><strong>Số TK:</strong> ${BANK_ACC}</p><p><strong>Chủ TK:</strong> ${BANK_OWNER}</p>
-                        <p class="font-bold text-blue-700 bg-blue-50 p-2 rounded mt-2 break-all">Nội dung CK: ${removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25)}</p>
+                        <p class="font-bold text-blue-700 bg-blue-50 p-2 rounded mt-2 break-all">Nội dung CK: ${addInfoClean}</p>
                     </div>
                 </div>
                 <div class="text-sm text-gray-600 border-t pt-4 mt-4"><p><strong>Ghi chú:</strong> ${dh.ghichu || 'Không có'}</p><p class="text-center mt-8 font-medium text-gray-500">Cảm ơn quý khách đã ủng hộ Shop!</p></div>`;
             document.getElementById('invoice-preview').innerHTML = html;
-            currentPDFData = { type: 'hoadon', dh, items, qrBase64, addInfo };
+            currentPDFData = { type: 'hoadon', dh, items, qrBase64, addInfo: addInfoClean };
             document.getElementById('pdf-modal').classList.remove('hidden');
         }
         async function viewPhieuNhapByDH(dhId) {
@@ -860,119 +809,23 @@
         }
         function closePDFModal() { document.getElementById('pdf-modal').classList.add('hidden'); }
 
-        // ====== XUẤT PDF ======
-        function downloadPDF() {
+        // ===== IN A4 (tao PDF text that, tieng Viet chuan) =====
+        function printA4() {
             if (!currentPDFData) return;
-            const btn = event.target; const originalText = btn.innerText; btn.innerText = 'Đang tạo PDF...'; btn.disabled = true;
-            
-            setTimeout(() => {
-                try {
-                    if (typeof pdfMake === 'undefined') {
-                        alert('Lỗi: Thư viện PDF chưa load. Vui lòng refresh trang.');
-                        btn.innerText = originalText; btn.disabled = false;
-                        return;
-                    }
-                    
-                    let dd, filename;
-                    if (currentPDFData.type === 'hoadon') {
-                        const { dh, items, qrBase64, addInfo } = currentPDFData;
-                        const body = items.map((it, i) => [
-                            { text: String(i + 1), alignment: 'center' },
-                            { stack: [it.tenhang, { text: 'Đơn vị: ' + it.donvitinh, fontSize: 8, color: '#666' }, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
-                            { text: String(it.soluong), alignment: 'center' },
-                            { text: formatMoney(it.dongia), alignment: 'right' },
-                            { text: formatMoney(it.thanhtien), alignment: 'right' }
-                        ]);
-                        dd = {
-                            pageSize: 'A4',
-                            pageMargins: [36, 40, 36, 40],
-                            defaultStyle: { fontSize: 10 },
-                            content: [
-                                { text: 'HÓA ĐƠN BÁN HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#059669' },
-                                { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
-                                { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
-                                { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#059669' }], margin: [0, 6, 0, 10] },
-                                { table: { widths: ['*', '*'], body: [
-                                    [{ text: 'Mã đơn:', bold: true }, { text: 'Ngày bán:', bold: true }],
-                                    [{ text: dh.madon }, { text: dh.ngayban }]
-                                ] }, layout: 'noBorders', margin: [0, 0, 0, 4] },
-                                { text: `Khách hàng: ${dh.khachhang?.ten || 'Khách lẻ'} ${dh.khachhang?.sodienthoai ? '(' + dh.khachhang.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
-                                ...(dh.khachhang?.diachi ? [{ text: `Địa chỉ: ${dh.khachhang.diachi}`, margin: [0, 0, 0, 8] }] : [{ text: '', margin: [0, 0, 0, 8] }]),
-                                { table: { widths: [30, '*', 45, 75, 85], body: [
-                                    [{ text: 'STT', style: 'th' }, { text: 'Mô tả', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
-                                    ...body,
-                                    [{ colSpan: 4, text: 'TỔNG CỘNG THANH TOÁN:', bold: true, alignment: 'right', fillColor: '#ecfdf5' }, {}, {}, {}, { text: formatMoney(dh.tongtien), bold: true, alignment: 'right', color: '#059669', fillColor: '#ecfdf5' }]
-                                ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
-                                { text: `Ghi chú: ${dh.ghichu || 'Không có'}`, fontSize: 9, margin: [0, 8, 0, 8] },
-                                { columns: [
-                                    { width: '*', text: [
-                                        { text: 'THÔNG TIN THANH TOÁN', bold: true, fontSize: 11, color: '#059669', margin: [0, 0, 0, 4] },
-                                        { text: `Ngân hàng: Vietcombank`, margin: [0, 0, 0, 2] },
-                                        { text: `Số TK: ${BANK_ACC}`, margin: [0, 0, 0, 2] },
-                                        { text: `Chủ TK: ${BANK_OWNER}`, margin: [0, 0, 0, 2] },
-                                        { text: `Nội dung CK: ${removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25)}`, bold: true, color: '#1d4ed8', margin: [0, 2, 0, 0] }
-                                    ] },
-                                    { width: 170, image: qrBase64 || undefined, fit: [160, 160], margin: [0, 0, 0, 0] }
-                                ], margin: [0, 8, 0, 0] },
-                                { text: 'Cảm ơn quý khách đã ủng hộ Shop!', alignment: 'center', italics: true, color: '#666', margin: [0, 14, 0, 0] }
-                            ],
-                            styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
-                        };
-                        filename = `HoaDon_${dh.madon}.pdf`;
-                    } else {
-                        const { pn, items } = currentPDFData;
-                        const body = items.map((it, i) => [
-                            { text: String(i + 1), alignment: 'center' },
-                            { stack: [`${it.tenhang} (${it.donvitinh})`, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
-                            { text: String(it.soluong), alignment: 'center' },
-                            { text: formatMoney(it.dongianhap), alignment: 'right' },
-                            { text: formatMoney(it.thanhtien), alignment: 'right' }
-                        ]);
-                        dd = {
-                            pageSize: 'A4', pageMargins: [36, 40, 36, 40], defaultStyle: { fontSize: 10 },
-                            content: [
-                                { text: 'PHIẾU NHẬP HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#1d4ed8' },
-                                { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
-                                { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
-                                { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#1d4ed8' }], margin: [0, 6, 0, 10] },
-                                { text: `Mã phiếu: ${pn.mapn}`, margin: [0, 0, 0, 2] },
-                                { text: `Ngày nhập: ${pn.ngaynhap}`, margin: [0, 0, 0, 2] },
-                                { text: `Nhà cung cấp: ${pn.nhacungcap?.ten || 'N/A'} ${pn.nhacungcap?.sodienthoai ? '(' + pn.nhacungcap.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
-                                { text: `Trạng thái: ${pn.dathanhtoan ? 'Đã thanh toán (' + pn.ngaythanhtoan + ')' : 'Chưa thanh toán'}`, bold: true, color: pn.dathanhtoan ? '#059669' : '#dc2626', margin: [0, 0, 0, 8] },
-                                { table: { widths: [30, '*', 45, 75, 85], body: [
-                                    [{ text: 'STT', style: 'th' }, { text: 'Mô tả & Hình ảnh', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
-                                    ...body,
-                                    [{ colSpan: 4, text: 'TỔNG GIÁ TRỊ NHẬP:', bold: true, alignment: 'right', fillColor: '#eff6ff' }, {}, {}, {}, { text: formatMoney(pn.tongtien), bold: true, alignment: 'right', color: '#1d4ed8', fillColor: '#eff6ff' }]
-                                ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
-                                { columns: [
-                                    { width: '*', text: [{ text: 'Người lập phiếu', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] },
-                                    { width: '*', text: [{ text: 'Nhà cung cấp', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] }
-                                ], margin: [0, 16, 0, 0] }
-                            ],
-                            styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
-                        };
-                        filename = `PhieuDatHang_${pn.mapn}.pdf`;
-                    }
-                    
-                    console.log('Creating PDF...');
-                    pdfMake.createPdf(dd).download(filename);
-                    console.log('PDF created successfully');
-                } catch (err) {
-                    console.error("Lỗi PDF:", err);
-                    alert("Không thể tạo PDF: " + err.message);
-                } finally {
-                    btn.innerText = originalText;
-                    btn.disabled = false;
-                }
-            }, 100);
+            const src = document.getElementById('invoice-preview');
+            const area = document.getElementById('print-area');
+            area.innerHTML = src.innerHTML;
+            const prevTitle = document.title;
+            document.title = currentPDFData.type === 'hoadon' ? ('HoaDon_' + currentPDFData.dh.madon) : ('PhieuDatHang_' + currentPDFData.pn.mapn);
+            document.body.classList.add('printing');
+            window.print();
+            setTimeout(() => { document.body.classList.remove('printing'); document.title = prevTitle; area.innerHTML = ''; }, 600);
         }
 
         function createPNFromDH(dhId) { showSection('sec-phieunhap'); document.getElementById('pn-donhang').value = dhId; loadDonHangToPN(); }
 
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('Page loaded');
-            console.log('QRCode:', typeof QRCode);
-            console.log('pdfMake:', typeof pdfMake);
+            console.log('qrcode lib:', typeof qrcode);
             document.getElementById('bh-ngayban').value = new Date().toISOString().split('T')[0];
             addBHItem(); loadDashboard();
         });
