@@ -61,7 +61,6 @@
             <label class="text-sm text-gray-600 font-semibold">Khách hàng</label>
             <select id="bh-khachhang" class="input-field bg-white" onchange="onCustomerSelect()"></select>
             
-            <!-- Khu vực hiển thị thông tin và nút sửa khách hàng -->
             <div id="selected-customer-info" class="hidden mb-3 p-3 bg-blue-50 rounded border border-blue-200 flex justify-between items-start">
                 <div class="text-sm">
                     <div class="font-bold text-blue-800" id="sc-ten-diachi"></div>
@@ -221,6 +220,81 @@
         </div>
     </div>
 
+    <!-- Modal Edit Invoice -->
+    <div id="edit-invoice-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-lg sticky top-0 z-10">
+                <h3 class="font-bold text-lg">Sửa Hóa Đơn Bán Hàng</h3>
+                <button onclick="closeEditInvoiceModal()" class="text-gray-500 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-3">
+                <input type="hidden" id="edit-dh-id">
+                <div class="bg-yellow-50 border border-yellow-200 rounded p-3 text-xs text-yellow-800">
+                    ⚠️ <strong>Lưu ý:</strong> Sửa hóa đơn sẽ không tự động cập nhật phiếu đặt hàng liên kết (nếu có).
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600 font-semibold">Khách hàng</label>
+                    <select id="edit-dh-khachhang" class="input-field"></select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600 font-semibold">Ngày bán</label>
+                    <input type="date" id="edit-dh-ngayban" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600 font-semibold mt-2 block">Chi tiết hàng hóa</label>
+                    <div id="edit-dh-items" class="space-y-3 mb-3"></div>
+                    <button onclick="addEditInvoiceItem()" class="text-sm text-emerald-600 font-bold">➕ Thêm mặt hàng</button>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600 font-semibold">Ghi chú</label>
+                    <textarea id="edit-dh-ghichu" class="input-field" rows="2"></textarea>
+                </div>
+                <div class="flex justify-between items-center pt-4 border-t">
+                    <span class="font-bold text-lg">Tổng tiền:</span>
+                    <span class="font-bold text-xl text-emerald-600" id="edit-dh-tongtien">0 ₫</span>
+                </div>
+            </div>
+            <div class="p-4 border-t flex gap-2 bg-gray-50 rounded-b-lg sticky bottom-0 z-10">
+                <button onclick="saveEditInvoice()" class="btn-primary bg-blue-600 flex-1">💾 Cập nhật</button>
+                <button onclick="closeEditInvoiceModal()" class="btn-secondary flex-1">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Phieu Nhap -->
+    <div id="edit-pn-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-lg sticky top-0 z-10">
+                <h3 class="font-bold text-lg">Sửa Phiếu Đặt Hàng</h3>
+                <button onclick="closeEditPNModal()" class="text-gray-500 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-3">
+                <input type="hidden" id="edit-pn-id">
+                <div>
+                    <label class="text-xs text-gray-600 font-semibold">Nhà cung cấp</label>
+                    <select id="edit-pn-nhacungcap" class="input-field"></select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600 font-semibold">Ngày nhập</label>
+                    <input type="date" id="edit-pn-ngaynhap" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600 font-semibold mt-2 block">Chi tiết hàng hóa</label>
+                    <div id="edit-pn-items" class="space-y-3 mb-3"></div>
+                    <button onclick="addEditPNItem()" class="text-sm text-emerald-600 font-bold">➕ Thêm mặt hàng</button>
+                </div>
+                <div class="flex justify-between items-center pt-4 border-t">
+                    <span class="font-bold text-lg">Tổng giá trị nhập:</span>
+                    <span class="font-bold text-xl text-red-600" id="edit-pn-tongtien">0 ₫</span>
+                </div>
+            </div>
+            <div class="p-4 border-t flex gap-2 bg-gray-50 rounded-b-lg sticky bottom-0 z-10">
+                <button onclick="saveEditPN()" class="btn-primary bg-blue-600 flex-1">💾 Cập nhật</button>
+                <button onclick="closeEditPNModal()" class="btn-secondary flex-1">Hủy</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Preview Invoice / Phieu Nhap -->
     <div id="pdf-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
@@ -271,7 +345,7 @@
             }
         }
 
-        // 4. QUẢN LÝ KHÁCH HÀNG (NÂNG CẤP)
+        // 4. QUẢN LÝ KHÁCH HÀNG
         async function loadKhachHang() {
             const { data, error } = await db.from('khachhang').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load khách hàng:", error); return; }
@@ -279,7 +353,6 @@
             select.innerHTML = '<option value="">-- Chọn khách hàng --</option>';
             if (data) {
                 data.forEach(kh => {
-                    // Định dạng: Tên + Địa chỉ
                     const displayText = kh.diachi ? `${kh.ten} - ${kh.diachi}` : `${kh.ten} - (Chưa có địa chỉ)`;
                     select.innerHTML += `<option value="${kh.id}" data-ten="${kh.ten}" data-sdt="${kh.sodienthoai || ''}" data-diachi="${kh.diachi || ''}">${displayText}</option>`;
                 });
@@ -338,7 +411,6 @@
             onCustomerSelect();
         }
 
-        // --- CHỨC NĂNG SỬA KHÁCH HÀNG ---
         function openEditCustomerModal() {
             const select = document.getElementById('bh-khachhang');
             const khId = select.value;
@@ -370,9 +442,9 @@
 
             alert('✅ Đã cập nhật thông tin khách hàng!');
             closeEditCustomerModal();
-            await loadKhachHang(); // Load lại để cập nhật display text
-            document.getElementById('bh-khachhang').value = khId; // Giữ nguyên lựa chọn
-            onCustomerSelect(); // Hiển thị lại info card
+            await loadKhachHang();
+            document.getElementById('bh-khachhang').value = khId;
+            onCustomerSelect();
         }
 
         // 5. QUẢN LÝ NHÀ CUNG CẤP
@@ -545,8 +617,8 @@
                 dhData.forEach(dh => {
                     const hasPN = existingDHIds.has(dh.id);
                     const khDisplay = dh.khachhang ? `${dh.khachhang.ten} ${dh.khachhang.diachi ? '- ' + dh.khachhang.diachi : ''}` : 'Khách lẻ';
-                    const actionButton = hasPN 
-                        ? `<button onclick="viewPhieuNhapByDH('${dh.id}')" class="text-xs bg-purple-100 text-purple-700 px-3 py-1.5 rounded font-semibold">👁️ Xem PN</button>`
+                    const pnButton = hasPN 
+                        ? `<button onclick="viewPhieuNhapByDH('${dh.id}')" class="text-xs bg-purple-100 text-purple-700 px-3 py-1.5 rounded font-semibold">👁️ Xem phiếu đặt hàng</button>`
                         : `<button onclick="createPNFromDH('${dh.id}')" class="text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded font-semibold">📦 Đặt hàng</button>`;
 
                     container.innerHTML += `
@@ -557,9 +629,10 @@
                             </div>
                             <div class="text-right">
                                 <div class="font-bold text-gray-800">${formatMoney(dh.tongtien)}</div>
-                                <div class="flex gap-2 mt-2 justify-end">
+                                <div class="flex gap-2 mt-2 justify-end flex-wrap">
                                     <button onclick="viewInvoice('${dh.id}')" class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded font-semibold">👁️ Xem HD</button>
-                                    ${actionButton}
+                                    <button onclick="openEditInvoiceModal('${dh.id}')" class="text-xs bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded font-semibold">✏️ Sửa</button>
+                                    ${pnButton}
                                 </div>
                             </div>
                         </div>
@@ -570,7 +643,7 @@
             }
         }
 
-        // 7. PHIẾU NHẬP (NÂNG CẤP: CÓ HÌNH ẢNH)
+        // 7. PHIẾU NHẬP
         async function loadDonHangForPN() {
             const { data: allDH } = await db.from('donhang').select('id, madon, tongtien').order('ngayban', {ascending: false}).limit(50);
             const { data: existingPNs } = await db.from('phieunhap').select('donhang_id').not('donhang_id', 'is', null);
@@ -670,7 +743,7 @@
                             soluong: sl,
                             dongianhap: dg,
                             thanhtien: sl * dg,
-                            hinhanh: row.querySelector('.pn-item-img-base64').value // Lưu ảnh vào PN
+                            hinhanh: row.querySelector('.pn-item-img-base64').value
                         });
                     }
                 });
@@ -706,6 +779,10 @@
             container.innerHTML = '';
             if (listPN && listPN.length > 0) {
                 listPN.forEach(pn => {
+                    const editButton = pn.dathanhtoan 
+                        ? '' 
+                        : `<button onclick="openEditPNModal('${pn.id}')" class="text-xs bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded font-semibold mt-1">✏️ Sửa</button>`;
+                    
                     container.innerHTML += `
                         <div class="card flex justify-between items-center border-l-4 ${pn.dathanhtoan ? 'border-green-500' : 'border-red-500'}">
                             <div>
@@ -714,7 +791,10 @@
                             </div>
                             <div class="text-right">
                                 <div class="font-bold ${pn.dathanhtoan ? 'text-green-600' : 'text-red-600'}">${formatMoney(pn.tongtien)}</div>
-                                <button onclick="viewPhieuNhap('${pn.id}')" class="text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded font-semibold mt-1">👁️ Xem PN</button>
+                                <div class="flex gap-2 mt-1 justify-end">
+                                    <button onclick="viewPhieuNhap('${pn.id}')" class="text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded font-semibold">👁️ Xem phiếu đặt hàng</button>
+                                    ${editButton}
+                                </div>
                             </div>
                         </div>
                     `;
@@ -751,8 +831,9 @@
                             </div>
                             <div class="text-right">
                                 <div class="font-bold text-red-600 text-lg mb-2">${formatMoney(pn.tongtien)}</div>
-                                <div class="flex gap-2 justify-end">
-                                    <button onclick="viewPhieuNhap('${pn.id}')" class="bg-blue-100 text-blue-700 text-xs px-3 py-2 rounded font-bold shadow-sm">👁️ Xem PN</button>
+                                <div class="flex gap-2 justify-end flex-wrap">
+                                    <button onclick="viewPhieuNhap('${pn.id}')" class="bg-blue-100 text-blue-700 text-xs px-3 py-2 rounded font-bold shadow-sm">👁️ Xem phiếu đặt hàng</button>
+                                    <button onclick="openEditPNModal('${pn.id}')" class="bg-yellow-100 text-yellow-700 text-xs px-3 py-2 rounded font-bold shadow-sm">✏️ Sửa</button>
                                     <button onclick="markAsPaid('${pn.id}', ${pn.tongtien}, '${pn.mapn}')" class="bg-emerald-600 text-white text-xs px-4 py-2 rounded font-bold shadow-sm active:bg-emerald-700">Đã thanh toán</button>
                                 </div>
                             </div>
@@ -860,7 +941,324 @@
             document.getElementById('dash-total-debt').innerText = formatMoney(totalNo);
         }
 
-        // 10. XUẤT PDF & XEM CHỨNG TỪ (NÂNG CẤP QR CODE)
+        // 10. CHỨC NĂNG SỬA HÓA ĐƠN
+        async function openEditInvoiceModal(dhId) {
+            const { data: dh, error } = await db.from('donhang').select(`
+                id, khachhang_id, ngayban, ghichu
+            `).eq('id', dhId).single();
+            
+            if (error) return alert("Không thể tải hóa đơn: " + error.message);
+            
+            const { data: items } = await db.from('chitietdonhang').select('*').eq('donhang_id', dhId);
+            
+            await loadKhachHangForEdit();
+            
+            document.getElementById('edit-dh-id').value = dh.id;
+            document.getElementById('edit-dh-khachhang').value = dh.khachhang_id;
+            document.getElementById('edit-dh-ngayban').value = dh.ngayban;
+            document.getElementById('edit-dh-ghichu').value = dh.ghichu || '';
+            
+            document.getElementById('edit-dh-items').innerHTML = '';
+            if (items && items.length > 0) {
+                items.forEach(item => addEditInvoiceItem(item));
+            } else {
+                addEditInvoiceItem();
+            }
+            calcEditDHTotal();
+            
+            document.getElementById('edit-invoice-modal').classList.remove('hidden');
+        }
+
+        async function loadKhachHangForEdit() {
+            const { data } = await db.from('khachhang').select('*').order('ten', { ascending: true });
+            const select = document.getElementById('edit-dh-khachhang');
+            select.innerHTML = '<option value="">-- Chọn khách hàng --</option>';
+            if (data) {
+                data.forEach(kh => {
+                    const displayText = kh.diachi ? `${kh.ten} - ${kh.diachi}` : `${kh.ten} - (Chưa có địa chỉ)`;
+                    select.innerHTML += `<option value="${kh.id}">${displayText}</option>`;
+                });
+            }
+        }
+
+        function addEditInvoiceItem(item = null) {
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 items-start bg-gray-50 p-3 rounded border border-gray-200';
+            div.innerHTML = `
+                <div class="flex-1">
+                    <input type="text" placeholder="Tên hàng" class="input-field mb-2 item-ten" value="${item?.tenhang || ''}">
+                    <div class="flex gap-2">
+                        <select class="input-field mb-2 item-dvt text-sm flex-1">
+                            <option ${item?.donvitinh === 'cây' ? 'selected' : ''}>cây</option>
+                            <option ${item?.donvitinh === 'cành' ? 'selected' : ''}>cành</option>
+                            <option ${item?.donvitinh === 'bó' ? 'selected' : ''}>bó</option>
+                        </select>
+                        <input type="number" placeholder="SL" class="input-field mb-2 item-sl w-20" value="${item?.soluong || ''}" oninput="calcEditDHTotal()">
+                        <input type="number" placeholder="Đơn giá" class="input-field mb-2 item-dg flex-1" value="${item?.dongia || ''}" oninput="calcEditDHTotal()">
+                    </div>
+                    <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, < 500KB):</label>
+                    <input type="file" accept="image/*" class="text-xs w-full item-img" onchange="previewImage(this, 'item-img-base64')">
+                    <input type="hidden" class="item-img-base64" value="${item?.hinhanh || ''}">
+                    ${item?.hinhanh ? `<img src="${item.hinhanh}" style="max-width:80px; margin-top:4px; border-radius:4px;">` : ''}
+                </div>
+                <button onclick="this.parentElement.remove(); calcEditDHTotal()" class="text-red-500 font-bold p-2 bg-red-50 rounded h-10 mt-1">X</button>
+            `;
+            document.getElementById('edit-dh-items').appendChild(div);
+        }
+
+        function calcEditDHTotal() {
+            let total = 0;
+            document.querySelectorAll('#edit-dh-items > div').forEach(row => {
+                const sl = parseFloat(row.querySelector('.item-sl').value) || 0;
+                const dg = parseFloat(row.querySelector('.item-dg').value) || 0;
+                total += sl * dg;
+            });
+            document.getElementById('edit-dh-tongtien').innerText = formatMoney(total);
+            return total;
+        }
+
+        function closeEditInvoiceModal() {
+            document.getElementById('edit-invoice-modal').classList.add('hidden');
+        }
+
+        async function saveEditInvoice() {
+            const dhId = document.getElementById('edit-dh-id').value;
+            const khachhang_id = document.getElementById('edit-dh-khachhang').value;
+            const ngayban = document.getElementById('edit-dh-ngayban').value;
+            const ghichu = document.getElementById('edit-dh-ghichu').value;
+            
+            if (!khachhang_id) return alert('Vui lòng chọn khách hàng');
+            
+            let tongtien = 0;
+            const items = [];
+            document.querySelectorAll('#edit-dh-items > div').forEach(row => {
+                const sl = parseFloat(row.querySelector('.item-sl').value) || 0;
+                const dg = parseFloat(row.querySelector('.item-dg').value) || 0;
+                if (sl > 0 && dg > 0) {
+                    const thanhtien = sl * dg;
+                    tongtien += thanhtien;
+                    items.push({
+                        donhang_id: dhId,
+                        tenhang: row.querySelector('.item-ten').value || 'Hóa lan',
+                        donvitinh: row.querySelector('.item-dvt').value,
+                        soluong: sl,
+                        dongia: dg,
+                        thanhtien: thanhtien,
+                        hinhanh: row.querySelector('.item-img-base64').value
+                    });
+                }
+            });
+            
+            if (tongtien === 0) return alert('Vui lòng thêm ít nhất 1 mặt hàng có số lượng và đơn giá');
+            
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = 'Đang lưu...';
+            btn.disabled = true;
+            
+            try {
+                const { error: dhError } = await db.from('donhang').update({ 
+                    khachhang_id, ngayban, tongtien, ghichu 
+                }).eq('id', dhId);
+                
+                if (dhError) throw dhError;
+                
+                await db.from('chitietdonhang').delete().eq('donhang_id', dhId);
+                
+                if (items.length > 0) {
+                    const { error: itemError } = await db.from('chitietdonhang').insert(items);
+                    if (itemError) throw itemError;
+                }
+                
+                alert('✅ Đã cập nhật hóa đơn thành công!');
+                closeEditInvoiceModal();
+                loadDonHangList();
+                loadDashboard();
+            } catch (err) {
+                console.error("Lỗi sửa hóa đơn:", err);
+                alert('❌ Lỗi: ' + err.message);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // 11. CHỨC NĂNG SỬA PHIẾU NHẬP
+        async function openEditPNModal(pnId) {
+            const { data: pn, error } = await db.from('phieunhap').select(`
+                id, nhacungcap_id, ngaynhap, dathanhtoan
+            `).eq('id', pnId).single();
+            
+            if (error) return alert("Không thể tải phiếu nhập: " + error.message);
+            
+            if (pn.dathanhtoan) {
+                return alert('Không thể sửa phiếu đã thanh toán!');
+            }
+            
+            const { data: items } = await db.from('chitietphieunhap').select('*').eq('phieunhap_id', pnId);
+            
+            await loadNhaCungCapForEdit();
+            
+            document.getElementById('edit-pn-id').value = pn.id;
+            document.getElementById('edit-pn-nhacungcap').value = pn.nhacungcap_id;
+            document.getElementById('edit-pn-ngaynhap').value = pn.ngaynhap;
+            
+            document.getElementById('edit-pn-items').innerHTML = '';
+            if (items && items.length > 0) {
+                items.forEach(item => addEditPNItem(item));
+            } else {
+                addEditPNItem();
+            }
+            calcEditPNTotal();
+            
+            document.getElementById('edit-pn-modal').classList.remove('hidden');
+        }
+
+        async function loadNhaCungCapForEdit() {
+            const { data } = await db.from('nhacungcap').select('*').order('ten', { ascending: true });
+            const select = document.getElementById('edit-pn-nhacungcap');
+            select.innerHTML = '<option value="">-- Chọn nhà vườn --</option>';
+            if (data) {
+                data.forEach(ncc => {
+                    select.innerHTML += `<option value="${ncc.id}">${ncc.ten}</option>`;
+                });
+            }
+        }
+
+        function addEditPNItem(item = null) {
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 items-start bg-gray-50 p-3 rounded border border-gray-200';
+            div.innerHTML = `
+                <div class="flex-1">
+                    <input type="text" placeholder="Tên hàng" class="input-field mb-2 pn-tenhang" value="${item?.tenhang || ''}">
+                    <div class="flex gap-2">
+                        <select class="input-field mb-2 pn-dvt text-sm flex-1">
+                            <option ${item?.donvitinh === 'cây' ? 'selected' : ''}>cây</option>
+                            <option ${item?.donvitinh === 'cành' ? 'selected' : ''}>cành</option>
+                            <option ${item?.donvitinh === 'bó' ? 'selected' : ''}>bó</option>
+                        </select>
+                        <input type="number" placeholder="SL" class="input-field mb-2 pn-soluong w-20" value="${item?.soluong || ''}" oninput="calcEditPNTotal()">
+                        <input type="number" placeholder="Đơn giá nhập" class="input-field mb-2 pn-dongianhap flex-1" value="${item?.dongianhap || ''}" oninput="calcEditPNTotal()">
+                    </div>
+                    <label class="text-xs text-gray-500 block mb-1">Ảnh (tùy chọn, < 500KB):</label>
+                    <input type="file" accept="image/*" class="text-xs w-full pn-item-img" onchange="previewImage(this, 'pn-item-img-base64')">
+                    <input type="hidden" class="pn-item-img-base64" value="${item?.hinhanh || ''}">
+                    ${item?.hinhanh ? `<img src="${item.hinhanh}" style="max-width:80px; margin-top:4px; border-radius:4px;">` : ''}
+                </div>
+                <button onclick="this.parentElement.remove(); calcEditPNTotal()" class="text-red-500 font-bold p-2 bg-red-50 rounded h-10 mt-1">X</button>
+            `;
+            document.getElementById('edit-pn-items').appendChild(div);
+        }
+
+        function calcEditPNTotal() {
+            let total = 0;
+            document.querySelectorAll('#edit-pn-items > div').forEach(row => {
+                const sl = parseFloat(row.querySelector('.pn-soluong').value) || 0;
+                const dg = parseFloat(row.querySelector('.pn-dongianhap').value) || 0;
+                total += sl * dg;
+            });
+            document.getElementById('edit-pn-tongtien').innerText = formatMoney(total);
+            return total;
+        }
+
+        function closeEditPNModal() {
+            document.getElementById('edit-pn-modal').classList.add('hidden');
+        }
+
+        async function saveEditPN() {
+            const pnId = document.getElementById('edit-pn-id').value;
+            const nhacungcap_id = document.getElementById('edit-pn-nhacungcap').value;
+            const ngaynhap = document.getElementById('edit-pn-ngaynhap').value;
+            
+            if (!nhacungcap_id) return alert('Vui lòng chọn nhà cung cấp');
+            
+            let tongtien = 0;
+            const items = [];
+            document.querySelectorAll('#edit-pn-items > div').forEach(row => {
+                const sl = parseFloat(row.querySelector('.pn-soluong').value) || 0;
+                const dg = parseFloat(row.querySelector('.pn-dongianhap').value) || 0;
+                if (dg > 0) {
+                    const thanhtien = sl * dg;
+                    tongtien += thanhtien;
+                    items.push({
+                        phieunhap_id: pnId,
+                        tenhang: row.querySelector('.pn-tenhang').value || 'Hóa lan',
+                        donvitinh: row.querySelector('.pn-dvt').value,
+                        soluong: sl,
+                        dongianhap: dg,
+                        thanhtien: thanhtien,
+                        hinhanh: row.querySelector('.pn-item-img-base64').value
+                    });
+                }
+            });
+            
+            if (tongtien === 0) return alert('Vui lòng nhập đơn giá nhập cho ít nhất 1 mặt hàng');
+            
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = 'Đang lưu...';
+            btn.disabled = true;
+            
+            try {
+                const { error: pnError } = await db.from('phieunhap').update({ 
+                    nhacungcap_id, ngaynhap, tongtien 
+                }).eq('id', pnId);
+                
+                if (pnError) throw pnError;
+                
+                await db.from('chitietphieunhap').delete().eq('phieunhap_id', pnId);
+                
+                if (items.length > 0) {
+                    const { error: itemError } = await db.from('chitietphieunhap').insert(items);
+                    if (itemError) throw itemError;
+                }
+                
+                alert('✅ Đã cập nhật phiếu đặt hàng thành công!');
+                closeEditPNModal();
+                loadPhieuNhapList();
+                loadCongNo();
+                loadDashboard();
+            } catch (err) {
+                console.error("Lỗi sửa PN:", err);
+                alert('❌ Lỗi: ' + err.message);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // 12. XUẤT PDF & XEM CHỨNG TỪ (NÂNG CẤP QR & PDF A4)
+        async function getQRBase64(url) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Fetch failed');
+                const blob = await response.blob();
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            } catch (e) {
+                console.error("Lỗi fetch QR:", e);
+                return null;
+            }
+        }
+
+        async function prepareImagesForCapture(element) {
+            const images = element.querySelectorAll('img');
+            for (const img of images) {
+                if (img.src && img.src.startsWith('http')) {
+                    try {
+                        const base64 = await getQRBase64(img.src);
+                        if (base64) img.src = base64;
+                    } catch (e) {
+                        console.error("Không convert được ảnh:", e);
+                    }
+                }
+            }
+        }
+
         async function viewInvoice(dhId) {
             const { data: dh, error: err1 } = await db.from('donhang').select(`
                 madon, ngayban, tongtien, ghichu,
@@ -872,11 +1270,9 @@
             const { data: items, error: err2 } = await db.from('chitietdonhang').select('*').eq('donhang_id', dhId);
             if (err2) return alert("Không thể tải chi tiết: " + err2.message);
 
-            // Tạo mã QR Vietcombank chuẩn, đảm bảo hoạt động
             const tenKH = dh.khachhang?.ten || 'Khach hang';
-            const addInfo = `${tenKH} ${dh.madon}`.replace(/\s+/g, ' ').trim().substring(0, 25); // Giới hạn 25 ký tự cho addInfo
-            // Sử dụng API VietQR chính thức, amount phải là số nguyên
-            const qrUrl = `https://img.vietqr.io/image/VCB-9918604260-compact2.jpg?amount=${Math.round(dh.tongtien)}&addInfo=${encodeURIComponent(addInfo)}&accountName=LY%20TRUNG%20TRI%20DUNG`;
+            const addInfo = `${tenKH} ${dh.madon}`.replace(/\s+/g, ' ').trim().substring(0, 25);
+            const qrUrl = `https://img.vietqr.io/image/VCB-9918604260-compact.jpg?amount=${Math.round(dh.tongtien)}&addInfo=${encodeURIComponent(addInfo)}&accountName=LY%20TRUNG%20TRI%20DUNG`;
 
             let html = `
                 <div class="text-center mb-6 border-b pb-4">
@@ -910,7 +1306,7 @@
                         <td class="border p-2">
                             <div class="font-medium">${item.tenhang}</div>
                             <div class="text-xs text-gray-500">Đơn vị: ${item.donvitinh}</div>
-                            ${item.hinhanh ? `<img src="${item.hinhanh}" crossorigin="anonymous" style="max-width:100px; max-height:100px; margin-top:6px; border-radius:6px; border:1px solid #eee;">` : ''}
+                            ${item.hinhanh ? `<img src="${item.hinhanh}" style="max-width:100px; max-height:100px; margin-top:6px; border-radius:6px; border:1px solid #eee;">` : ''}
                         </td>
                         <td class="border p-2 text-center">${item.soluong}</td>
                         <td class="border p-2 text-right">${formatMoney(item.dongia)}</td>
@@ -997,7 +1393,7 @@
                         <td class="border p-2 text-center">${idx + 1}</td>
                         <td class="border p-2">
                             <div class="font-medium">${item.tenhang} (${item.donvitinh})</div>
-                            ${item.hinhanh ? `<img src="${item.hinhanh}" crossorigin="anonymous" style="max-width:100px; max-height:100px; margin-top:6px; border-radius:6px; border:1px solid #ddd;">` : '<span class="text-xs text-gray-400">Không có ảnh</span>'}
+                            ${item.hinhanh ? `<img src="${item.hinhanh}" style="max-width:100px; max-height:100px; margin-top:6px; border-radius:6px; border:1px solid #ddd;">` : '<span class="text-xs text-gray-400">Không có ảnh</span>'}
                         </td>
                         <td class="border p-2 text-center">${item.soluong}</td>
                         <td class="border p-2 text-right">${formatMoney(item.dongianhap)}</td>
@@ -1046,25 +1442,58 @@
                 const { jsPDF } = window.jspdf;
                 const element = document.getElementById('invoice-preview');
                 
-                const canvas = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true });
+                const clone = element.cloneNode(true);
+                clone.style.width = '794px';
+                clone.style.padding = '15mm';
+                clone.style.background = 'white';
+                clone.style.position = 'absolute';
+                clone.style.left = '-9999px';
+                clone.style.top = '0';
+                document.body.appendChild(clone);
+                
+                await prepareImagesForCapture(clone);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                const canvas = await html2canvas(clone, { 
+                    scale: 3,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+                
+                document.body.removeChild(clone);
+                
                 const imgData = canvas.toDataURL('image/png');
-                
                 const pdf = new jsPDF('p', 'mm', 'a4');
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                const pdfWidth = 210;
+                const pdfHeight = 297;
+                const imgWidth = pdfWidth;
+                const imgHeight = (canvas.height * pdfWidth) / canvas.width;
                 
-                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, Math.min(pdfHeight, 280));
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pdfHeight;
+                
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pdfHeight;
+                }
                 
                 let filename = 'Document.pdf';
                 if (currentPDFData.type === 'phieunhap') {
-                    filename = `PhieuNhap_${currentPDFData.data.mapn}.pdf`;
+                    filename = `PhieuDatHang_${currentPDFData.data.mapn}.pdf`;
                 } else {
                     filename = `HoaDon_${currentPDFData.data.madon}.pdf`;
                 }
                 pdf.save(filename);
             } catch (err) {
                 console.error("Lỗi PDF:", err);
-                alert("Không thể tạo PDF. Vui lòng thử lại hoặc chụp màn hình.");
+                alert("Không thể tạo PDF: " + err.message);
             } finally {
                 btn.innerText = originalText;
                 btn.disabled = false;
@@ -1077,7 +1506,6 @@
             loadDonHangToPN();
         }
 
-        // Khởi tạo ban đầu
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('bh-ngayban').value = new Date().toISOString().split('T')[0];
             addBHItem(); 
