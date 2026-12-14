@@ -6,10 +6,8 @@
     <title>Quản Lý Lan Hồ Điệp</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- PDFMake: text thật + font Roboto tiếng Việt + A4 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-    <!-- QR generator local (không phụ thuộc mạng/CORS) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; padding-bottom: 80px; }
@@ -262,56 +260,109 @@
 
         let currentPDFData = null;
 
-        // ====== THÔNG TIN SHOP & NGÂN HÀNG ======
         const SHOP_NAME = 'HỒ ĐIỆP DŨNG TRANG ĐÀ LẠT';
         const SHOP_ADDR = '08 LÝ THƯỜNG KIỆT, ĐỨC TRỌNG, LÂM ĐỒNG';
-        const BANK_BIN = '970436';        // BIN Vietcombank
+        const BANK_BIN = '970436';
         const BANK_ACC = '9918604260';
         const BANK_OWNER = 'LY TRUNG TRI DUNG';
         const BANK_CITY = 'DA LAT';
 
-        // ====== TIỆN ÍCH TIẾNG VIỆT / EMVCO / QR ======
+        // ====== HÀM TIỆN ÍCH TIẾNG VIỆT ======
         function removeDiacritics(str) {
-            return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+            if (!str) return '';
+            return str.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D');
         }
+
+        // ====== CRC-16/CCITT-FALSE (ĐÃ SỬA) ======
         function crc16_ccitt_false(str) {
             let crc = 0xFFFF;
             for (let i = 0; i < str.length; i++) {
                 crc ^= str.charCodeAt(i) << 8;
                 for (let j = 0; j < 8; j++) {
-                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                    if (crc & 0x8000) {
+                        crc = (crc << 1) ^ 0x1021;
+                    } else {
+                        crc = crc << 1;
+                    }
                     crc &= 0xFFFF;
                 }
             }
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
-        function tlv(tag, value) { return tag + String(value.length).padStart(2, '0') + value; }
-        // Build chuỗi VietQR chuẩn EMVCo/NAPAS (merchant-presented) [[24]][[27]]
+
+        // ====== TLV ENCODER ======
+        function tlv(tag, value) {
+            const len = value.length;
+            if (len > 99) {
+                return tag + String(len).padStart(4, '0') + value;
+            }
+            return tag + String(len).padStart(2, '0') + value;
+        }
+
+        // ====== BUILD VIETQR PAYLOAD (ĐÃ SỬA) ======
         function buildVietQRPayload(amount, addInfoRaw) {
             const addInfo = removeDiacritics(addInfoRaw).replace(/\s+/g, ' ').trim().substring(0, 25);
-            let s = '';
-            s += tlv('00', '01');
-            s += tlv('01', '01');
-            s += tlv('29', tlv('00', BANK_BIN) + tlv('01', BANK_ACC));
-            s += tlv('52', '0000');
-            s += tlv('53', '704');
-            s += tlv('54', String(Math.round(amount)));
-            s += tlv('58', 'VN');
-            s += tlv('59', BANK_OWNER);
-            s += tlv('60', BANK_CITY);
-            if (addInfo) s += tlv('62', tlv('01', addInfo));
-            s += '6304';
-            s += crc16_ccitt_false(s);
-            return s;
+            
+            let payload = '';
+            payload += tlv('00', '01');  // Payload format indicator
+            payload += tlv('01', '01');  // Dynamic QR
+            payload += tlv('29', tlv('00', BANK_BIN) + tlv('01', BANK_ACC));  // Merchant account info
+            payload += tlv('52', '0000');  // Merchant category code
+            payload += tlv('53', '704');   // Transaction currency (VND)
+            payload += tlv('54', String(Math.round(amount)));  // Transaction amount
+            payload += tlv('58', 'VN');    // Country code
+            payload += tlv('59', BANK_OWNER);  // Merchant name
+            payload += tlv('60', BANK_CITY);   // Merchant city
+            if (addInfo) {
+                payload += tlv('62', tlv('01', addInfo));  // Additional data
+            }
+            payload += '6304';  // CRC tag + length
+            payload += crc16_ccitt_false(payload);
+            
+            return payload;
         }
+
+        // ====== GENERATE QR CODE (ĐÃ SỬA VỚI FALLBACK) ======
         async function generateQRBase64(amount, addInfoRaw) {
             const payload = buildVietQRPayload(amount, addInfoRaw);
+            console.log('VietQR Payload:', payload);
+            
+            // Thử dùng thư viện QRCode
             try {
-                return await window.QRCode.toDataURL(payload, { margin: 1, width: 240, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } });
+                if (typeof QRCode !== 'undefined' && QRCode.toDataURL) {
+                    const dataUrl = await QRCode.toDataURL(payload, {
+                        margin: 1,
+                        width: 240,
+                        errorCorrectionLevel: 'M',
+                        color: { dark: '#000000', light: '#ffffff' }
+                    });
+                    console.log('QR generated successfully');
+                    return dataUrl;
+                }
             } catch (e) {
-                console.error('Lỗi tạo QR:', e);
-                return null;
+                console.error('QRCode library error:', e);
             }
+            
+            // Fallback: thử window.qrcode
+            try {
+                if (typeof window.qrcode !== 'undefined' && window.qrcode.toDataURL) {
+                    const dataUrl = await window.qrcode.toDataURL(payload, {
+                        margin: 1,
+                        width: 240,
+                        errorCorrectionLevel: 'M'
+                    });
+                    console.log('QR generated with window.qrcode');
+                    return dataUrl;
+                }
+            } catch (e) {
+                console.error('window.qrcode error:', e);
+            }
+            
+            console.error('No QR library available');
+            return null;
         }
 
         // ====== ĐIỀU HƯỚNG ======
@@ -744,14 +795,14 @@
             finally { btn.innerText = originalText; btn.disabled = false; }
         }
 
-        // ====== XEM CHỨNG TỪ (PREVIEW WEB) ======
+        // ====== XEM CHỨNG TỪ ======
         async function viewInvoice(dhId) {
             const { data: dh, error: err1 } = await db.from('donhang').select(`madon, ngayban, tongtien, ghichu, khachhang:khachhang_id(ten, sodienthoai, diachi)`).eq('id', dhId).single();
             if (err1) return alert("Không thể tải hóa đơn: " + err1.message);
             const { data: items, error: err2 } = await db.from('chitietdonhang').select('*').eq('donhang_id', dhId);
             if (err2) return alert("Không thể tải chi tiết: " + err2.message);
             const tenKH = dh.khachhang?.ten || 'Khach hang';
-            const addInfo = removeDiacritics(`${tenKH} ${dh.madon}`).replace(/\s+/g, ' ').trim().substring(0, 25);
+            const addInfo = `${tenKH} ${dh.madon}`;
             const qrBase64 = await generateQRBase64(dh.tongtien, addInfo);
             let html = `
                 <div class="text-center mb-6 border-b pb-4">
@@ -777,7 +828,7 @@
                     ${qrBase64 ? `<img src="${qrBase64}" alt="QR" class="mx-auto max-w-[220px] border-2 border-white rounded-lg shadow-md bg-white">` : '<p class="text-red-600 text-sm">Không tạo được QR</p>'}
                     <div class="mt-3 text-xs text-gray-700 space-y-1">
                         <p><strong>Ngân hàng:</strong> Vietcombank</p><p><strong>Số TK:</strong> ${BANK_ACC}</p><p><strong>Chủ TK:</strong> ${BANK_OWNER}</p>
-                        <p class="font-bold text-blue-700 bg-blue-50 p-2 rounded mt-2 break-all">Nội dung CK: ${addInfo}</p>
+                        <p class="font-bold text-blue-700 bg-blue-50 p-2 rounded mt-2 break-all">Nội dung CK: ${removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25)}</p>
                     </div>
                 </div>
                 <div class="text-sm text-gray-600 border-t pt-4 mt-4"><p><strong>Ghi chú:</strong> ${dh.ghichu || 'Không có'}</p><p class="text-center mt-8 font-medium text-gray-500">Cảm ơn quý khách đã ủng hộ Shop!</p></div>`;
@@ -809,100 +860,119 @@
         }
         function closePDFModal() { document.getElementById('pdf-modal').classList.add('hidden'); }
 
-        // ====== XUẤT PDF THẬT BẰNG PDFMAKE (A4 + text vector + tiếng Việt) ======
+        // ====== XUẤT PDF ======
         function downloadPDF() {
             if (!currentPDFData) return;
             const btn = event.target; const originalText = btn.innerText; btn.innerText = 'Đang tạo PDF...'; btn.disabled = true;
-            try {
-                let dd, filename;
-                if (currentPDFData.type === 'hoadon') {
-                    const { dh, items, qrBase64, addInfo } = currentPDFData;
-                    const body = items.map((it, i) => [
-                        { text: String(i + 1), alignment: 'center' },
-                        { stack: [it.tenhang, { text: 'Đơn vị: ' + it.donvitinh, fontSize: 8, color: '#666' }, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
-                        { text: String(it.soluong), alignment: 'center' },
-                        { text: formatMoney(it.dongia), alignment: 'right' },
-                        { text: formatMoney(it.thanhtien), alignment: 'right' }
-                    ]);
-                    dd = {
-                        pageSize: 'A4',
-                        pageMargins: [36, 40, 36, 40],
-                        defaultStyle: { fontSize: 10 },
-                        content: [
-                            { text: 'HÓA ĐƠN BÁN HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#059669' },
-                            { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
-                            { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
-                            { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#059669' }], margin: [0, 6, 0, 10] },
-                            { table: { widths: ['*', '*'], body: [
-                                [{ text: 'Mã đơn:', bold: true }, { text: 'Ngày bán:', bold: true }],
-                                [{ text: dh.madon }, { text: dh.ngayban }]
-                            ] }, layout: 'noBorders', margin: [0, 0, 0, 4] },
-                            { text: `Khách hàng: ${dh.khachhang?.ten || 'Khách lẻ'} ${dh.khachhang?.sodienthoai ? '(' + dh.khachhang.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
-                            ...(dh.khachhang?.diachi ? [{ text: `Địa chỉ: ${dh.khachhang.diachi}`, margin: [0, 0, 0, 8] }] : [{ text: '', margin: [0, 0, 0, 8] }]),
-                            { table: { headerWidths: [30, '*', 45, 75, 85], widths: [30, '*', 45, 75, 85], body: [
-                                [{ text: 'STT', style: 'th' }, { text: 'Mô tả', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
-                                ...body,
-                                [{ colSpan: 4, text: 'TỔNG CỘNG THANH TOÁN:', bold: true, alignment: 'right', fillColor: '#ecfdf5' }, {}, {}, {}, { text: formatMoney(dh.tongtien), bold: true, alignment: 'right', color: '#059669', fillColor: '#ecfdf5' }]
-                            ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
-                            { text: `Ghi chú: ${dh.ghichu || 'Không có'}`, fontSize: 9, margin: [0, 8, 0, 8] },
-                            { canvas: [{ type: 'rect', x: 0, y: 0, w: 523, h: 0, lineWidth: 0 }], margin: [0, 4, 0, 0] },
-                            { columns: [
-                                { width: '*', text: [
-                                    { text: 'THÔNG TIN THANH TOÁN', bold: true, fontSize: 11, color: '#059669', margin: [0, 0, 0, 4] },
-                                    { text: `Ngân hàng: Vietcombank`, margin: [0, 0, 0, 2] },
-                                    { text: `Số TK: ${BANK_ACC}`, margin: [0, 0, 0, 2] },
-                                    { text: `Chủ TK: ${BANK_OWNER}`, margin: [0, 0, 0, 2] },
-                                    { text: `Nội dung CK: ${addInfo}`, bold: true, color: '#1d4ed8', margin: [0, 2, 0, 0] }
-                                ] },
-                                { width: 170, image: qrBase64 || undefined, fit: [160, 160], margin: [0, 0, 0, 0] }
-                            ], margin: [0, 8, 0, 0] },
-                            { text: 'Cảm ơn quý khách đã ủng hộ Shop!', alignment: 'center', italics: true, color: '#666', margin: [0, 14, 0, 0] }
-                        ],
-                        styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
-                    };
-                    filename = `HoaDon_${dh.madon}.pdf`;
-                } else {
-                    const { pn, items } = currentPDFData;
-                    const body = items.map((it, i) => [
-                        { text: String(i + 1), alignment: 'center' },
-                        { stack: [`${it.tenhang} (${it.donvitinh})`, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
-                        { text: String(it.soluong), alignment: 'center' },
-                        { text: formatMoney(it.dongianhap), alignment: 'right' },
-                        { text: formatMoney(it.thanhtien), alignment: 'right' }
-                    ]);
-                    dd = {
-                        pageSize: 'A4', pageMargins: [36, 40, 36, 40], defaultStyle: { fontSize: 10 },
-                        content: [
-                            { text: 'PHIẾU NHẬP HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#1d4ed8' },
-                            { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
-                            { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
-                            { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#1d4ed8' }], margin: [0, 6, 0, 10] },
-                            { text: `Mã phiếu: ${pn.mapn}`, margin: [0, 0, 0, 2] },
-                            { text: `Ngày nhập: ${pn.ngaynhap}`, margin: [0, 0, 0, 2] },
-                            { text: `Nhà cung cấp: ${pn.nhacungcap?.ten || 'N/A'} ${pn.nhacungcap?.sodienthoai ? '(' + pn.nhacungcap.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
-                            { text: `Trạng thái: ${pn.dathanhtoan ? 'Đã thanh toán (' + pn.ngaythanhtoan + ')' : 'Chưa thanh toán'}`, bold: true, color: pn.dathanhtoan ? '#059669' : '#dc2626', margin: [0, 0, 0, 8] },
-                            { table: { headerWidths: [30, '*', 45, 75, 85], widths: [30, '*', 45, 75, 85], body: [
-                                [{ text: 'STT', style: 'th' }, { text: 'Mô tả & Hình ảnh', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
-                                ...body,
-                                [{ colSpan: 4, text: 'TỔNG GIÁ TRỊ NHẬP:', bold: true, alignment: 'right', fillColor: '#eff6ff' }, {}, {}, {}, { text: formatMoney(pn.tongtien), bold: true, alignment: 'right', color: '#1d4ed8', fillColor: '#eff6ff' }]
-                            ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
-                            { columns: [
-                                { width: '*', text: [{ text: 'Người lập phiếu', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] },
-                                { width: '*', text: [{ text: 'Nhà cung cấp', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] }
-                            ], margin: [0, 16, 0, 0] }
-                        ],
-                        styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
-                    };
-                    filename = `PhieuDatHang_${pn.mapn}.pdf`;
+            
+            setTimeout(() => {
+                try {
+                    if (typeof pdfMake === 'undefined') {
+                        alert('Lỗi: Thư viện PDF chưa load. Vui lòng refresh trang.');
+                        btn.innerText = originalText; btn.disabled = false;
+                        return;
+                    }
+                    
+                    let dd, filename;
+                    if (currentPDFData.type === 'hoadon') {
+                        const { dh, items, qrBase64, addInfo } = currentPDFData;
+                        const body = items.map((it, i) => [
+                            { text: String(i + 1), alignment: 'center' },
+                            { stack: [it.tenhang, { text: 'Đơn vị: ' + it.donvitinh, fontSize: 8, color: '#666' }, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
+                            { text: String(it.soluong), alignment: 'center' },
+                            { text: formatMoney(it.dongia), alignment: 'right' },
+                            { text: formatMoney(it.thanhtien), alignment: 'right' }
+                        ]);
+                        dd = {
+                            pageSize: 'A4',
+                            pageMargins: [36, 40, 36, 40],
+                            defaultStyle: { fontSize: 10 },
+                            content: [
+                                { text: 'HÓA ĐƠN BÁN HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#059669' },
+                                { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
+                                { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
+                                { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#059669' }], margin: [0, 6, 0, 10] },
+                                { table: { widths: ['*', '*'], body: [
+                                    [{ text: 'Mã đơn:', bold: true }, { text: 'Ngày bán:', bold: true }],
+                                    [{ text: dh.madon }, { text: dh.ngayban }]
+                                ] }, layout: 'noBorders', margin: [0, 0, 0, 4] },
+                                { text: `Khách hàng: ${dh.khachhang?.ten || 'Khách lẻ'} ${dh.khachhang?.sodienthoai ? '(' + dh.khachhang.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
+                                ...(dh.khachhang?.diachi ? [{ text: `Địa chỉ: ${dh.khachhang.diachi}`, margin: [0, 0, 0, 8] }] : [{ text: '', margin: [0, 0, 0, 8] }]),
+                                { table: { widths: [30, '*', 45, 75, 85], body: [
+                                    [{ text: 'STT', style: 'th' }, { text: 'Mô tả', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
+                                    ...body,
+                                    [{ colSpan: 4, text: 'TỔNG CỘNG THANH TOÁN:', bold: true, alignment: 'right', fillColor: '#ecfdf5' }, {}, {}, {}, { text: formatMoney(dh.tongtien), bold: true, alignment: 'right', color: '#059669', fillColor: '#ecfdf5' }]
+                                ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
+                                { text: `Ghi chú: ${dh.ghichu || 'Không có'}`, fontSize: 9, margin: [0, 8, 0, 8] },
+                                { columns: [
+                                    { width: '*', text: [
+                                        { text: 'THÔNG TIN THANH TOÁN', bold: true, fontSize: 11, color: '#059669', margin: [0, 0, 0, 4] },
+                                        { text: `Ngân hàng: Vietcombank`, margin: [0, 0, 0, 2] },
+                                        { text: `Số TK: ${BANK_ACC}`, margin: [0, 0, 0, 2] },
+                                        { text: `Chủ TK: ${BANK_OWNER}`, margin: [0, 0, 0, 2] },
+                                        { text: `Nội dung CK: ${removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25)}`, bold: true, color: '#1d4ed8', margin: [0, 2, 0, 0] }
+                                    ] },
+                                    { width: 170, image: qrBase64 || undefined, fit: [160, 160], margin: [0, 0, 0, 0] }
+                                ], margin: [0, 8, 0, 0] },
+                                { text: 'Cảm ơn quý khách đã ủng hộ Shop!', alignment: 'center', italics: true, color: '#666', margin: [0, 14, 0, 0] }
+                            ],
+                            styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
+                        };
+                        filename = `HoaDon_${dh.madon}.pdf`;
+                    } else {
+                        const { pn, items } = currentPDFData;
+                        const body = items.map((it, i) => [
+                            { text: String(i + 1), alignment: 'center' },
+                            { stack: [`${it.tenhang} (${it.donvitinh})`, ...(it.hinhanh ? [{ image: it.hinhanh, width: 70, margin: [0, 4, 0, 0] }] : [])] },
+                            { text: String(it.soluong), alignment: 'center' },
+                            { text: formatMoney(it.dongianhap), alignment: 'right' },
+                            { text: formatMoney(it.thanhtien), alignment: 'right' }
+                        ]);
+                        dd = {
+                            pageSize: 'A4', pageMargins: [36, 40, 36, 40], defaultStyle: { fontSize: 10 },
+                            content: [
+                                { text: 'PHIẾU NHẬP HÀNG', fontSize: 18, bold: true, alignment: 'center', color: '#1d4ed8' },
+                                { text: SHOP_NAME, fontSize: 13, bold: true, alignment: 'center', margin: [0, 4, 0, 0] },
+                                { text: SHOP_ADDR, fontSize: 9, alignment: 'center', color: '#555' },
+                                { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 523, y2: 8, lineWidth: 1, lineColor: '#1d4ed8' }], margin: [0, 6, 0, 10] },
+                                { text: `Mã phiếu: ${pn.mapn}`, margin: [0, 0, 0, 2] },
+                                { text: `Ngày nhập: ${pn.ngaynhap}`, margin: [0, 0, 0, 2] },
+                                { text: `Nhà cung cấp: ${pn.nhacungcap?.ten || 'N/A'} ${pn.nhacungcap?.sodienthoai ? '(' + pn.nhacungcap.sodienthoai + ')' : ''}`, margin: [0, 0, 0, 2] },
+                                { text: `Trạng thái: ${pn.dathanhtoan ? 'Đã thanh toán (' + pn.ngaythanhtoan + ')' : 'Chưa thanh toán'}`, bold: true, color: pn.dathanhtoan ? '#059669' : '#dc2626', margin: [0, 0, 0, 8] },
+                                { table: { widths: [30, '*', 45, 75, 85], body: [
+                                    [{ text: 'STT', style: 'th' }, { text: 'Mô tả & Hình ảnh', style: 'th' }, { text: 'SL', style: 'th', alignment: 'center' }, { text: 'Đơn giá', style: 'th', alignment: 'right' }, { text: 'Thành tiền', style: 'th', alignment: 'right' }],
+                                    ...body,
+                                    [{ colSpan: 4, text: 'TỔNG GIÁ TRỊ NHẬP:', bold: true, alignment: 'right', fillColor: '#eff6ff' }, {}, {}, {}, { text: formatMoney(pn.tongtien), bold: true, alignment: 'right', color: '#1d4ed8', fillColor: '#eff6ff' }]
+                                ] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#bbb', vLineColor: () => '#bbb' } },
+                                { columns: [
+                                    { width: '*', text: [{ text: 'Người lập phiếu', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] },
+                                    { width: '*', text: [{ text: 'Nhà cung cấp', bold: true, alignment: 'center', margin: [0, 24, 0, 0] }, { text: '(Ký, ghi rõ họ tên)', alignment: 'center', fontSize: 8, color: '#666' }] }
+                                ], margin: [0, 16, 0, 0] }
+                            ],
+                            styles: { th: { bold: true, fillColor: '#f3f4f6', color: '#111' } }
+                        };
+                        filename = `PhieuDatHang_${pn.mapn}.pdf`;
+                    }
+                    
+                    console.log('Creating PDF...');
+                    pdfMake.createPdf(dd).download(filename);
+                    console.log('PDF created successfully');
+                } catch (err) {
+                    console.error("Lỗi PDF:", err);
+                    alert("Không thể tạo PDF: " + err.message);
+                } finally {
+                    btn.innerText = originalText;
+                    btn.disabled = false;
                 }
-                pdfMake.createPdf(dd).download(filename);
-            } catch (err) { console.error("Lỗi PDF:", err); alert("Không thể tạo PDF: " + err.message); }
-            finally { btn.innerText = originalText; btn.disabled = false; }
+            }, 100);
         }
 
         function createPNFromDH(dhId) { showSection('sec-phieunhap'); document.getElementById('pn-donhang').value = dhId; loadDonHangToPN(); }
 
         document.addEventListener('DOMContentLoaded', () => {
+            console.log('Page loaded');
+            console.log('QRCode:', typeof QRCode);
+            console.log('pdfMake:', typeof pdfMake);
             document.getElementById('bh-ngayban').value = new Date().toISOString().split('T')[0];
             addBHItem(); loadDashboard();
         });
