@@ -6,7 +6,6 @@
     <title>Quản Lý Lan Hồ Điệp</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- QR generator: global `qrcode`, dong bo, khong can mang -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; padding-bottom: 80px; }
@@ -27,7 +26,7 @@
         .hidden { display: none !important; }
         .qr-container { background: #f0fdf4; border: 2px dashed #10b981; border-radius: 12px; padding: 16px; text-align: center; margin-top: 16px; }
 
-        /* ===== IN A4 ===== */
+        /* In A4 */
         #print-area { display: none; }
         @media print {
             body.printing > *:not(#print-area) { display: none !important; }
@@ -52,14 +51,8 @@
             <div class="text-3xl font-bold mt-1" id="dash-total-debt">0 ₫</div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-            <div class="card text-center">
-                <div class="text-gray-500 text-sm">Doanh thu tháng này</div>
-                <div class="text-xl font-bold text-emerald-600 mt-1" id="dash-revenue">0 ₫</div>
-            </div>
-            <div class="card text-center">
-                <div class="text-gray-500 text-sm">Đơn hàng hôm nay</div>
-                <div class="text-xl font-bold text-blue-600 mt-1" id="dash-orders">0</div>
-            </div>
+            <div class="card text-center"><div class="text-gray-500 text-sm">Doanh thu tháng này</div><div class="text-xl font-bold text-emerald-600 mt-1" id="dash-revenue">0 ₫</div></div>
+            <div class="card text-center"><div class="text-gray-500 text-sm">Đơn hàng hôm nay</div><div class="text-xl font-bold text-blue-600 mt-1" id="dash-orders">0</div></div>
         </div>
         <button onclick="showSection('sec-banhang')" class="btn-primary mt-4">+ Tạo Đơn Bán Mới</button>
         <button onclick="showSection('sec-congno')" class="btn-secondary mt-3">Xem Chi Tiết Công Nợ</button>
@@ -72,10 +65,7 @@
             <label class="text-sm text-gray-600 font-semibold">Khách hàng</label>
             <select id="bh-khachhang" class="input-field bg-white" onchange="onCustomerSelect()"></select>
             <div id="selected-customer-info" class="hidden mb-3 p-3 bg-blue-50 rounded border border-blue-200 flex justify-between items-start">
-                <div class="text-sm">
-                    <div class="font-bold text-blue-800" id="sc-ten-diachi"></div>
-                    <div class="text-gray-600" id="sc-sdt"></div>
-                </div>
+                <div class="text-sm"><div class="font-bold text-blue-800" id="sc-ten-diachi"></div><div class="text-gray-600" id="sc-sdt"></div></div>
                 <button onclick="openEditCustomerModal()" class="btn-sm bg-blue-600 text-white ml-2">✏️ Sửa</button>
             </div>
             <button onclick="toggleNewCustomer()" class="text-xs text-emerald-600 mb-3 font-semibold">+ Thêm khách hàng mới</button>
@@ -91,7 +81,7 @@
             <div id="bh-items" class="space-y-3 mb-3"></div>
             <button onclick="addBHItem()" class="text-sm text-emerald-600 font-bold mb-3 flex items-center">➕ Thêm mặt hàng</button>
             <label class="text-sm text-gray-600 font-semibold">Ghi chú</label>
-            <textarea id="bh-ghichu" class="input-field" rows="2" placeholder="VD: Giao giờ hành chính, tặng kèm thiệp..."></textarea>
+            <textarea id="bh-ghichu" class="input-field" rows="2" placeholder="VD: Giao giờ hành chính..."></textarea>
             <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
                 <span class="font-bold text-lg">Tổng tiền:</span>
                 <span class="font-bold text-xl text-emerald-600" id="bh-tongtien">0 ₫</span>
@@ -197,7 +187,7 @@
             </div>
             <div class="p-6 space-y-3">
                 <input type="hidden" id="edit-dh-id">
-                <div class="bg-yellow-50 border border-yellow-200 rounded p-3 text-xs text-yellow-800">⚠️ <strong>Lưu ý:</strong> Sửa hóa đơn sẽ không tự động cập nhật phiếu đặt hàng liên kết (nếu có).</div>
+                <div class="bg-yellow-50 border border-yellow-200 rounded p-3 text-xs text-yellow-800">⚠️ Sửa hóa đơn sẽ không tự động cập nhật phiếu đặt hàng liên kết.</div>
                 <div><label class="text-xs text-gray-600 font-semibold">Khách hàng</label><select id="edit-dh-khachhang" class="input-field"></select></div>
                 <div><label class="text-xs text-gray-600 font-semibold">Ngày bán</label><input type="date" id="edit-dh-ngayban" class="input-field"></div>
                 <div><label class="text-sm text-gray-600 font-semibold mt-2 block">Chi tiết hàng hóa</label><div id="edit-dh-items" class="space-y-3 mb-3"></div><button onclick="addEditInvoiceItem()" class="text-sm text-emerald-600 font-bold">➕ Thêm mặt hàng</button></div>
@@ -247,7 +237,6 @@
         </div>
     </div>
 
-    <!-- Vung in A4 -->
     <div id="print-area"></div>
 
     <script>
@@ -267,7 +256,7 @@
         const BANK_OWNER = 'LY TRUNG TRI DUNG';
         const BANK_CITY = 'DA LAT';
 
-        // ===== QR / EMVCO =====
+        // ===== QR / EMVCO CHUẨN VIETQR =====
         function removeDiacritics(str) {
             if (!str) return '';
             return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
@@ -283,17 +272,32 @@
             }
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
-        function tlv(tag, value) { return tag + String(value.length).padStart(2, '0') + value; }
+        function tlv(tag, value) {
+            return tag + String(value.length).padStart(2, '0') + value;
+        }
         function buildVietQRPayload(amount, addInfoRaw) {
             const addInfo = removeDiacritics(addInfoRaw).replace(/\s+/g, ' ').trim().substring(0, 25);
-            let s = tlv('00', '01') + tlv('01', '01') + tlv('29', tlv('00', BANK_BIN) + tlv('01', BANK_ACC))
-                  + tlv('52', '0000') + tlv('53', '704') + tlv('54', String(Math.round(amount)))
-                  + tlv('58', 'VN') + tlv('59', BANK_OWNER) + tlv('60', BANK_CITY);
-            if (addInfo) s += tlv('62', tlv('01', addInfo));
-            s += '6304';
-            return s + crc16(s);
+            // Tag 29: Merchant Account Information (VietQR) - chứa Tag 00 (BIN) + Tag 01 (Account)
+            const tag29 = tlv('00', BANK_BIN) + tlv('01', BANK_ACC);
+            let payload = '';
+            payload += tlv('00', '01');       // Payload Format Indicator
+            payload += tlv('01', '12');       // Point of Initiation Method (12 = dynamic)
+            payload += tlv('29', tag29);      // Merchant Account Information
+            payload += tlv('52', '0000');     // Merchant Category Code
+            payload += tlv('53', '704');      // Transaction Currency (VND)
+            if (amount > 0) {
+                payload += tlv('54', String(Math.round(amount)));
+            }
+            payload += tlv('58', 'VN');       // Country Code
+            payload += tlv('59', BANK_OWNER); // Merchant Name
+            payload += tlv('60', BANK_CITY);  // Merchant City
+            if (addInfo) {
+                payload += tlv('62', tlv('01', addInfo)); // Bill Number
+            }
+            payload += '6304';
+            payload += crc16(payload);
+            return payload;
         }
-        // Tao QR PNG base64 DONG BO (khong can mang)
         function makeQRPng(text, cellPx) {
             try {
                 if (typeof qrcode === 'undefined') { console.error('qrcode lib not loaded'); return null; }
@@ -308,12 +312,16 @@
                 const ctx = canvas.getContext('2d');
                 ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
                 ctx.fillStyle = '#000000';
-                for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) ctx.fillRect(margin + c * cellPx, margin + r * cellPx, cellPx, cellPx);
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr.isDark(r, c)) ctx.fillRect(margin + c * cellPx, margin + r * cellPx, cellPx, cellPx);
+                    }
+                }
                 return canvas.toDataURL('image/png');
             } catch (e) { console.error('makeQRPng error:', e); return null; }
         }
 
-        // ===== DIEU HUONG =====
+        // ===== ĐIỀU HƯỚNG =====
         function showSection(id, navEl = null) {
             document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
             document.getElementById(id).classList.add('active');
@@ -325,7 +333,7 @@
             if (id === 'sec-thongke') { document.getElementById('tk-thang').value = new Date().toISOString().slice(0, 7); loadThongKe(); }
         }
 
-        // ===== KHACH HANG =====
+        // ===== KHÁCH HÀNG =====
         async function loadKhachHang() {
             const { data, error } = await db.from('khachhang').select('*').order('ten', { ascending: true });
             if (error) { console.error("Lỗi load khách hàng:", error); return; }
@@ -408,7 +416,7 @@
             await loadNhaCungCap(); document.getElementById('pn-nhacungcap').value = data[0].id;
         }
 
-        // ===== BAN HANG =====
+        // ===== BÁN HÀNG =====
         function addBHItem() {
             const div = document.createElement('div');
             div.className = 'flex gap-2 items-start bg-gray-50 p-3 rounded border border-gray-200';
@@ -551,7 +559,7 @@
             });
         }
 
-        // ===== CONG NO =====
+        // ===== CÔNG NỢ =====
         async function loadCongNo() {
             const { data: noData, error: err1 } = await db.from('phieunhap').select('tongtien').eq('dathanhtoan', false);
             if (err1) { console.error("Lỗi load nợ:", err1); return; }
@@ -585,7 +593,7 @@
             } catch (err) { console.error("Lỗi thanh toán:", err); alert('❌ Lỗi: ' + err.message); }
         }
 
-        // ===== THONG KE & DASHBOARD =====
+        // ===== THỐNG KÊ & DASHBOARD =====
         async function loadThongKe() {
             const thang = document.getElementById('tk-thang').value; if (!thang) return;
             const start = thang + '-01'; const end = thang + '-31';
@@ -613,7 +621,7 @@
             document.getElementById('dash-total-debt').innerText = formatMoney(noData ? noData.reduce((s, i) => s + (i.tongtien || 0), 0) : 0);
         }
 
-        // ===== SUA HOA DON =====
+        // ===== SỬA HÓA ĐƠN =====
         async function openEditInvoiceModal(dhId) {
             const { data: dh, error } = await db.from('donhang').select(`id, khachhang_id, ngayban, ghichu`).eq('id', dhId).single();
             if (error) return alert("Không thể tải hóa đơn: " + error.message);
@@ -678,7 +686,7 @@
             finally { btn.innerText = originalText; btn.disabled = false; }
         }
 
-        // ===== SUA PHIẾU NHẬP =====
+        // ===== SỬA PHIẾU NHẬP =====
         async function openEditPNModal(pnId) {
             const { data: pn, error } = await db.from('phieunhap').select(`id, nhacungcap_id, ngaynhap, dathanhtoan`).eq('id', pnId).single();
             if (error) return alert("Không thể tải phiếu nhập: " + error.message);
@@ -753,6 +761,7 @@
             const payload = buildVietQRPayload(dh.tongtien, addInfo);
             const qrBase64 = makeQRPng(payload, 6);
             const addInfoClean = removeDiacritics(addInfo).replace(/\s+/g, ' ').trim().substring(0, 25);
+            console.log('VietQR Payload:', payload);
             let html = `
                 <div class="text-center mb-6 border-b pb-4">
                     <h2 class="text-2xl font-bold text-emerald-700">HÓA ĐƠN BÁN HÀNG</h2>
@@ -809,7 +818,7 @@
         }
         function closePDFModal() { document.getElementById('pdf-modal').classList.add('hidden'); }
 
-        // ===== IN A4 (tao PDF text that, tieng Viet chuan) =====
+        // ===== IN A4 =====
         function printA4() {
             if (!currentPDFData) return;
             const src = document.getElementById('invoice-preview');
