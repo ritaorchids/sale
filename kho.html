@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v9.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v10.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -40,6 +40,9 @@
   .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
   .money-input { text-align: right; }
   .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
+  .debt-positive { color: #dc2626; font-weight: 700; }
+  .debt-zero { color: #16a34a; font-weight: 700; }
+  .debt-warning { background: #fef2f2; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -49,7 +52,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v9.0</p>
+      <p class="text-xs text-pink-200">Quản lý v10.0 - Công nợ</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -57,6 +60,8 @@
       <a onclick="showTab('nhap_kho', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📥</span><span>Nhập kho</span></a>
       <a onclick="showTab('xuat_kho', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📤</span><span>Xuất kho</span></a>
       <a onclick="showTab('ton_kho', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📦</span><span>Tồn kho</span></a>
+      <a onclick="showTab('cong_no_ncc', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>💼</span><span>Công nợ NCC</span></a>
+      <a onclick="showTab('cong_no_kh', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>💰</span><span>Công nợ KH</span></a>
       <a onclick="showTab('ncc', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>🏭</span><span>Nhà cung cấp</span></a>
       <a onclick="showTab('khach_hang', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>👥</span><span>Khách hàng</span></a>
     </nav>
@@ -78,12 +83,10 @@
           <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC <span class="text-xs font-normal text-gray-500">(tồn giảm dần)</span></h3>
           <input id="searchDashboard" onkeyup="loadDashboardTable()" placeholder="🔍 Tìm kiếm..." class="p-2 border rounded-lg w-64">
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên hàng</th><th>Nhà cung cấp</th><th>Số vòi</th><th>Phân loại</th><th>Tồn</th></tr></thead>
-            <tbody id="dashboardTable"></tbody>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên hàng</th><th>Nhà cung cấp</th><th>Số vòi</th><th>Phân loại</th><th>Tồn</th></tr></thead>
+          <tbody id="dashboardTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -95,12 +98,10 @@
       </div>
       <div class="card p-4">
         <input id="searchSanPham" onkeyup="loadSanPham()" placeholder="🔍 Tìm theo tên hàng..." class="w-full p-2 border rounded-lg mb-3">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên hàng</th><th>Số vòi</th><th>Phân loại</th><th>Tồn (tổng)</th><th>Thao tác</th></tr></thead>
-            <tbody id="sanPhamTable"></tbody>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên hàng</th><th>Số vòi</th><th>Phân loại</th><th>Tồn (tổng)</th><th>Thao tác</th></tr></thead>
+          <tbody id="sanPhamTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -111,12 +112,10 @@
         <button onclick="openNhapKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu nhập</button>
       </div>
       <div class="card p-4">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Nhà cung cấp</th><th>Tổng tiền</th><th class="text-center">Thao tác</th></tr></thead>
-            <tbody id="nhapKhoTable"></tbody>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Nhà cung cấp</th><th>Tổng tiền</th><th class="text-center">Thao tác</th></tr></thead>
+          <tbody id="nhapKhoTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -127,12 +126,10 @@
         <button onclick="openXuatKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu xuất</button>
       </div>
       <div class="card p-4">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th class="text-center">Thao tác</th></tr></thead>
-            <tbody id="xuatKhoTable"></tbody>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th class="text-center">Thao tác</th></tr></thead>
+          <tbody id="xuatKhoTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -140,12 +137,62 @@
     <div id="ton_kho" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC</h2>
       <div class="card p-4">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên SP</th><th>Nhà cung cấp</th><th>Tồn</th><th>Giá nhập cuối</th><th>Giá bán</th><th>Thành tiền</th></tr></thead>
-            <tbody id="tonKhoTable"></tbody>
-          </table>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên SP</th><th>Nhà cung cấp</th><th>Tồn</th><th>Giá nhập cuối</th><th>Giá bán</th><th>Thành tiền</th></tr></thead>
+          <tbody id="tonKhoTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ========== CÔNG NỢ NCC ========== -->
+    <div id="cong_no_ncc" class="tab-content">
+      <h2 class="text-2xl font-bold text-pink-900 mb-4">💼 Công nợ Nhà cung cấp</h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ NCC</p><p id="cnNccTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
+        <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số NCC có công nợ</p><p id="cnNccCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
+        <div class="card p-5 border-l-4 border-blue-500"><p class="text-gray-500 text-sm">Tổng đã nhập</p><p id="cnNccNhap" class="text-2xl font-bold text-blue-700 mt-2">0đ</p></div>
+        <div class="card p-5 border-l-4 border-green-500"><p class="text-gray-500 text-sm">Tổng đã thanh toán</p><p id="cnNccTT" class="text-2xl font-bold text-green-700 mt-2">0đ</p></div>
+      </div>
+      <div class="card p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-pink-900">📋 Danh sách công nợ theo NCC</h3>
+          <input id="searchCNncc" onkeyup="loadCongNoNCC()" placeholder="🔍 Tìm NCC..." class="p-2 border rounded-lg w-64">
         </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left">
+            <th class="p-2">Nhà cung cấp</th><th class="p-2">SĐT</th>
+            <th class="p-2 text-right">Tổng nhập</th><th class="p-2 text-right">Đã thanh toán</th>
+            <th class="p-2 text-right">Còn nợ</th><th class="p-2 text-center">SL phiếu</th>
+            <th class="p-2 text-center">Thao tác</th>
+          </tr></thead>
+          <tbody id="congNoNCCTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ========== CÔNG NỢ KH ========== -->
+    <div id="cong_no_kh" class="tab-content">
+      <h2 class="text-2xl font-bold text-pink-900 mb-4">💰 Công nợ Khách hàng</h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ KH</p><p id="cnKhTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
+        <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số KH có công nợ</p><p id="cnKhCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
+        <div class="card p-5 border-l-4 border-blue-500"><p class="text-gray-500 text-sm">Tổng đã xuất (chưa TT)</p><p id="cnKhXuat" class="text-2xl font-bold text-blue-700 mt-2">0đ</p></div>
+        <div class="card p-5 border-l-4 border-green-500"><p class="text-gray-500 text-sm">Tổng đã thu</p><p id="cnKhTT" class="text-2xl font-bold text-green-700 mt-2">0đ</p></div>
+      </div>
+      <div class="card p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-pink-900">📋 Danh sách công nợ theo KH</h3>
+          <input id="searchCNkh" onkeyup="loadCongNoKH()" placeholder="🔍 Tìm KH..." class="p-2 border rounded-lg w-64">
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left">
+            <th class="p-2">Khách hàng</th><th class="p-2">SĐT</th>
+            <th class="p-2 text-right">Tổng xuất</th><th class="p-2 text-right">Đã thanh toán</th>
+            <th class="p-2 text-right">Còn nợ</th><th class="p-2 text-center">SL phiếu</th>
+            <th class="p-2 text-center">Thao tác</th>
+          </tr></thead>
+          <tbody id="congNoKHTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -156,13 +203,11 @@
         <button onclick="openNCCModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm NCC</button>
       </div>
       <div class="card p-4">
-        <input id="searchNCC" onkeyup="loadNCC()" placeholder="🔍 Tìm NCC (không dấu được)..." class="w-full p-2 border rounded-lg mb-3">
-        <div class="scrollable-table">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Tên NCC</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
-            <tbody id="nccTable"></tbody>
-          </table>
-        </div>
+        <input id="searchNCC" onkeyup="loadNCC()" placeholder="🔍 Tìm NCC..." class="w-full p-2 border rounded-lg mb-3">
+        <div class="scrollable-table"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Tên NCC</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
+          <tbody id="nccTable"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -173,19 +218,17 @@
         <button onclick="openKHModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm khách</button>
       </div>
       <div class="card p-4">
-        <input id="searchKH" onkeyup="loadKH()" placeholder="🔍 Tìm khách (không dấu được)..." class="w-full p-2 border rounded-lg mb-3">
-        <div class="scrollable-table">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Tên khách</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
-            <tbody id="khachHangTable"></tbody>
-          </table>
-        </div>
+        <input id="searchKH" onkeyup="loadKH()" placeholder="🔍 Tìm khách..." class="w-full p-2 border rounded-lg mb-3">
+        <div class="scrollable-table"><table class="w-full text-sm">
+          <thead><tr class="text-left"><th class="p-2">Tên khách</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
+          <tbody id="khachHangTable"></tbody>
+        </table></div>
       </div>
     </div>
   </main>
 </div>
 
-<!-- MODAL: Sản phẩm -->
+<!-- ============ MODAL: Sản phẩm ============ -->
 <div id="sanPhamModal" class="modal">
   <div class="card p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="spModalTitle" class="text-xl font-bold text-pink-900 mb-4">🌺 Thêm sản phẩm</h3>
@@ -218,7 +261,7 @@
   </div>
 </div>
 
-<!-- MODAL: Nhập kho (lập/sửa) -->
+<!-- ============ MODAL: Nhập kho ============ -->
 <div id="nhapKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="nkTitle" class="text-xl font-bold text-pink-900 mb-4">📥 Lập phiếu nhập kho</h3>
@@ -240,13 +283,11 @@
           <h4 class="font-bold text-pink-800">📦 Chi tiết hàng nhập</h4>
           <button type="button" onclick="addNhapKhoRow()" class="text-sm bg-pink-100 text-pink-700 px-3 py-1 rounded">+ Thêm dòng</button>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2 text-left">Số lượng</th><th class="p-2 text-left">Đơn giá</th><th class="p-2 text-left">Thành tiền</th><th></th></tr></thead>
-            <tbody id="nkChiTiet"></tbody>
-            <tfoot><tr class="font-bold bg-pink-50"><td colspan="3" class="p-2 text-right">Tổng:</td><td id="nkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2 text-left">Số lượng</th><th class="p-2 text-left">Đơn giá</th><th class="p-2 text-left">Thành tiền</th><th></th></tr></thead>
+          <tbody id="nkChiTiet"></tbody>
+          <tfoot><tr class="font-bold bg-pink-50"><td colspan="3" class="p-2 text-right">Tổng:</td><td id="nkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
+        </table></div>
       </div>
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh & Ghi chú</h4>
@@ -290,7 +331,7 @@
   </div>
 </div>
 
-<!-- MODAL: Xem phiếu nhập -->
+<!-- ============ MODAL: Xem phiếu nhập ============ -->
 <div id="viewNhapModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -305,7 +346,7 @@
   </div>
 </div>
 
-<!-- MODAL: Xuất kho (lập/sửa) -->
+<!-- ============ MODAL: Xuất kho ============ -->
 <div id="xuatKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="xkTitle" class="text-xl font-bold text-pink-900 mb-4">📤 Lập phiếu xuất kho</h3>
@@ -336,13 +377,11 @@
           <h4 class="font-bold text-pink-800">📦 Chi tiết hàng xuất</h4>
           <button type="button" onclick="addXuatKhoRow()" class="text-sm bg-pink-100 text-pink-700 px-3 py-1 rounded">+ Thêm dòng</button>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2 text-left">NCC (lô)</th><th class="p-2 text-center">Tồn</th><th class="p-2 text-left">SL</th><th class="p-2 text-left">Đơn giá</th><th class="p-2 text-left">Thành tiền</th><th></th></tr></thead>
-            <tbody id="xkChiTiet"></tbody>
-            <tfoot><tr class="font-bold bg-pink-50"><td colspan="5" class="p-2 text-right">Tổng:</td><td id="xkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
-          </table>
-        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2 text-left">NCC (lô)</th><th class="p-2 text-center">Tồn</th><th class="p-2 text-left">SL</th><th class="p-2 text-left">Đơn giá</th><th class="p-2 text-left">Thành tiền</th><th></th></tr></thead>
+          <tbody id="xkChiTiet"></tbody>
+          <tfoot><tr class="font-bold bg-pink-50"><td colspan="5" class="p-2 text-right">Tổng:</td><td id="xkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
+        </table></div>
       </div>
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh hàng xuất & Ghi chú</h4>
@@ -374,7 +413,7 @@
   </div>
 </div>
 
-<!-- MODAL: Xem phiếu xuất -->
+<!-- ============ MODAL: Xem phiếu xuất ============ -->
 <div id="viewXuatModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -389,7 +428,159 @@
   </div>
 </div>
 
-<!-- MODAL: NCC -->
+<!-- ============ MODAL: Thanh toán NCC ============ -->
+<div id="thanhToanNCCModal" class="modal">
+  <div class="card p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto m-4">
+    <div class="flex justify-between items-center mb-4 pb-3 border-b">
+      <h3 id="ttNccTitle" class="text-xl font-bold text-pink-900">💼 Lập phiếu thanh toán NCC</h3>
+      <button onclick="closeModal('thanhToanNCCModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
+    </div>
+    <form id="thanhToanNCCForm" class="space-y-4">
+      <input type="hidden" id="ttNccEditId">
+      
+      <!-- Info công nợ hiện tại -->
+      <div class="bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-500 p-4 rounded-lg">
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div><span class="text-gray-600">Nhà cung cấp:</span><br><b id="ttNccTen" class="text-lg text-pink-900">-</b></div>
+          <div><span class="text-gray-600">Công nợ hiện tại:</span><br><b id="ttNccConNo" class="text-lg text-red-700">0đ</b></div>
+          <div><span class="text-gray-600">Tổng đã nhập:</span><br><b id="ttNccTongNhap" class="text-blue-700">0đ</b></div>
+          <div><span class="text-gray-600">Đã thanh toán:</span><br><b id="ttNccDaTT" class="text-green-700">0đ</b></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-sm font-medium">Số tiền thanh toán *</label>
+          <input type="text" id="ttNccSoTien" required class="w-full p-2 border rounded money-input" placeholder="0">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Ngày thanh toán</label>
+          <input type="date" id="ttNccNgay" class="w-full p-2 border rounded">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Hình thức thanh toán *</label>
+          <select id="ttNccHinhThuc" class="w-full p-2 border rounded">
+            <option value="chuyen_khoan">💳 Chuyển khoản</option>
+            <option value="tien_mat">💵 Tiền mặt</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm font-medium">Nội dung thanh toán</label>
+          <input type="text" id="ttNccNoiDung" class="w-full p-2 border rounded" placeholder="VD: Thanh toán phiếu PN...">
+        </div>
+        <div class="col-span-2">
+          <label class="text-sm font-medium">📷 Hình ảnh chuyển khoản / biên lai</label>
+          <div class="img-upload-area">
+            <div class="flex gap-2 mb-2">
+              <button type="button" onclick="triggerUpload('ttNccImgCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+              <button type="button" onclick="triggerUpload('ttNccImgFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
+            </div>
+            <input type="file" id="ttNccImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc')">
+            <input type="file" id="ttNccImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc')">
+            <div id="ttNccImgPreview" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+        <div class="col-span-2">
+          <label class="text-sm font-medium">📝 Ghi chú</label>
+          <textarea id="ttNccGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú thêm..."></textarea>
+        </div>
+      </div>
+
+      <!-- Lịch sử thanh toán -->
+      <div class="border-t pt-3">
+        <h4 class="font-bold text-pink-800 mb-2">📜 Lịch sử thanh toán</h4>
+        <div class="overflow-x-auto max-h-48 overflow-y-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="bg-pink-50"><th class="p-2 text-left">Mã phiếu</th><th class="p-2">Ngày</th><th class="p-2">Hình thức</th><th class="p-2 text-right">Số tiền</th><th class="p-2">Nội dung</th><th></th></tr></thead>
+            <tbody id="ttNccLichSu"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-3 border-t">
+        <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Ghi nhận thanh toán</button>
+        <button type="button" onclick="closeModal('thanhToanNCCModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: Thanh toán KH ============ -->
+<div id="thanhToanKHModal" class="modal">
+  <div class="card p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto m-4">
+    <div class="flex justify-between items-center mb-4 pb-3 border-b">
+      <h3 id="ttKhTitle" class="text-xl font-bold text-pink-900">💰 Lập phiếu thu tiền từ KH</h3>
+      <button onclick="closeModal('thanhToanKHModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
+    </div>
+    <form id="thanhToanKHForm" class="space-y-4">
+      <input type="hidden" id="ttKhEditId">
+      
+      <div class="bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-500 p-4 rounded-lg">
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div><span class="text-gray-600">Khách hàng:</span><br><b id="ttKhTen" class="text-lg text-pink-900">-</b></div>
+          <div><span class="text-gray-600">Công nợ hiện tại:</span><br><b id="ttKhConNo" class="text-lg text-red-700">0đ</b></div>
+          <div><span class="text-gray-600">Tổng đã xuất (chưa TT):</span><br><b id="ttKhTongXuat" class="text-blue-700">0đ</b></div>
+          <div><span class="text-gray-600">Đã thu:</span><br><b id="ttKhDaTT" class="text-green-700">0đ</b></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-sm font-medium">Số tiền thu *</label>
+          <input type="text" id="ttKhSoTien" required class="w-full p-2 border rounded money-input" placeholder="0">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Ngày thu</label>
+          <input type="date" id="ttKhNgay" class="w-full p-2 border rounded">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Hình thức thu *</label>
+          <select id="ttKhHinhThuc" class="w-full p-2 border rounded">
+            <option value="chuyen_khoan">💳 Chuyển khoản</option>
+            <option value="tien_mat">💵 Tiền mặt</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm font-medium">Nội dung thu</label>
+          <input type="text" id="ttKhNoiDung" class="w-full p-2 border rounded" placeholder="VD: Thu tiền phiếu PX...">
+        </div>
+        <div class="col-span-2">
+          <label class="text-sm font-medium">📷 Hình ảnh chuyển khoản / biên lai</label>
+          <div class="img-upload-area">
+            <div class="flex gap-2 mb-2">
+              <button type="button" onclick="triggerUpload('ttKhImgCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+              <button type="button" onclick="triggerUpload('ttKhImgFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
+            </div>
+            <input type="file" id="ttKhImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh')">
+            <input type="file" id="ttKhImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh')">
+            <div id="ttKhImgPreview" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+        <div class="col-span-2">
+          <label class="text-sm font-medium">📝 Ghi chú</label>
+          <textarea id="ttKhGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú thêm..."></textarea>
+        </div>
+      </div>
+
+      <div class="border-t pt-3">
+        <h4 class="font-bold text-pink-800 mb-2">📜 Lịch sử thu tiền</h4>
+        <div class="overflow-x-auto max-h-48 overflow-y-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="bg-pink-50"><th class="p-2 text-left">Mã phiếu</th><th class="p-2">Ngày</th><th class="p-2">Hình thức</th><th class="p-2 text-right">Số tiền</th><th class="p-2">Nội dung</th><th></th></tr></thead>
+            <tbody id="ttKhLichSu"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-3 border-t">
+        <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Ghi nhận thu tiền</button>
+        <button type="button" onclick="closeModal('thanhToanKHModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: NCC ============ -->
 <div id="nccModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">🏭 Nhà cung cấp</h3>
@@ -407,7 +598,7 @@
   </div>
 </div>
 
-<!-- MODAL: KH -->
+<!-- ============ MODAL: KH ============ -->
 <div id="khModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">👥 Khách hàng</h3>
@@ -425,7 +616,7 @@
   </div>
 </div>
 
-<!-- MODAL: Xem ảnh lớn -->
+<!-- ============ MODAL: Lightbox ============ -->
 <div id="lightboxModal" class="modal" onclick="closeModal('lightboxModal')">
   <img id="lightboxImg" class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl">
 </div>
@@ -455,9 +646,11 @@ function attachMoneyInput(input, onChange) {
   input.addEventListener('input', () => { input.value = input.value.replace(/[^\d]/g,''); if (onChange) onChange(); });
 }
 
-// ============ BIẾN ẢNH ============
+// ============ BIẾN TOÀN CỤC ============
 let tempXeImg = null, tempHangNhapImgs = [], tempHangXuatImgs = [];
+let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
+let currentTtNccId = null, currentTtKhId = null;
 
 // ============ NAVIGATION ============
 function showTab(id, el) {
@@ -465,7 +658,7 @@ function showTab(id, el) {
   document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   el.classList.add('active');
-  ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, ton_kho:loadTonKho, ncc:loadNCC, khach_hang:loadKH})[id]?.();
+  ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, ton_kho:loadTonKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
 }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function openModal(id) { document.getElementById(id).classList.add('active'); }
@@ -478,7 +671,7 @@ async function uploadImage(file, folder) {
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
   const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
   if (error) {
-    if (error.message.includes('row-level security')) throw new Error('Lỗi bảo mật Storage: chạy SQL policy (xem hướng dẫn)');
+    if (error.message.includes('row-level security')) throw new Error('Lỗi bảo mật Storage: chạy SQL policy');
     throw error;
   }
   return sb.storage.from('anh-lan-ho-diep').getPublicUrl(path).data.publicUrl;
@@ -515,12 +708,19 @@ async function handleSingleImage(input, previewId, type) {
   try {
     const url = await uploadImage(file, type);
     if (type === 'xe') tempXeImg = url;
+    else if (type === 'tt_ncc') tempTtNccImg = url;
+    else if (type === 'tt_kh') tempTtKhImg = url;
     preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" onclick="removeSingleImage('${previewId}','${type}')" class="img-remove-btn">✖</button></div>`;
   } catch(err) { preview.innerHTML = `<p class="text-sm text-red-500">❌ ${err.message}</p>`; }
   input.value = '';
 }
 
-function removeSingleImage(previewId, type) { if (type==='xe') tempXeImg = null; document.getElementById(previewId).innerHTML = ''; }
+function removeSingleImage(previewId, type) {
+  if (type==='xe') tempXeImg = null;
+  else if (type==='tt_ncc') tempTtNccImg = null;
+  else if (type==='tt_kh') tempTtKhImg = null;
+  document.getElementById(previewId).innerHTML = '';
+}
 
 async function handleMultipleImages(input, previewId, type) {
   const files = Array.from(input.files); if (!files.length) return;
@@ -549,8 +749,12 @@ function renderExistingImages(urls, previewId, type, isSingle) {
   const preview = document.getElementById(previewId);
   preview.innerHTML = '';
   if (isSingle) {
-    if (urls?.length) { tempXeImg = urls[0];
-      preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${urls[0]}" class="img-thumbnail" onclick="showLightbox('${urls[0]}')"><button type="button" onclick="removeSingleImage('${previewId}','xe')" class="img-remove-btn">✖</button></div>`; }
+    if (urls?.length) {
+      if (type==='xe') tempXeImg = urls[0];
+      else if (type==='tt_ncc') tempTtNccImg = urls[0];
+      else if (type==='tt_kh') tempTtKhImg = urls[0];
+      preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${urls[0]}" class="img-thumbnail" onclick="showLightbox('${urls[0]}')"><button type="button" onclick="removeSingleImage('${previewId}','${type}')" class="img-remove-btn">✖</button></div>`;
+    }
   } else {
     const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
     arr.length = 0;
@@ -1010,7 +1214,7 @@ async function viewXuatKho(id) {
   openModal('viewXuatModal');
 }
 
-// ============ PDF (FIX: element nằm trong viewport) ============
+// ============ PDF ============
 function buildPdfHtml(data, type) {
   const rows = data.items.map((it,i) => `<tr>
     <td style="text-align:center;padding:6px;border:1px solid #ddd;">${i+1}</td>
@@ -1030,7 +1234,7 @@ function buildPdfHtml(data, type) {
     <div style="font-family:Arial,sans-serif;background:#fff;color:#000;padding:25px;width:760px;">
       <div style="text-align:center;margin-bottom:15px;">
         <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
-        <div style="font-size:11px;color:#666;">Hotline: 0909 123 456 | ritaorchids.github.io</div>
+        <div style="font-size:11px;color:#666;">Hotline: 0909 123 456</div>
       </div>
       <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay}</span></h2>
       <div style="background:#fdf2f8;padding:10px;border-radius:6px;margin:12px 0;font-size:13px;">
@@ -1056,12 +1260,11 @@ function buildPdfHtml(data, type) {
 }
 
 async function exportPdf(html, filename) {
-  // FIX: element phải nằm TRONG viewport để html2canvas capture được
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;top:0;left:0;z-index:-1;background:#fff;pointer-events:none;';
   wrap.innerHTML = html;
   document.body.appendChild(wrap);
-  await new Promise(r => setTimeout(r, 300)); // chờ font + ảnh render
+  await new Promise(r => setTimeout(r, 300));
   const opt = {
     margin: [8,8,8,8], filename,
     image: { type:'jpeg', quality:0.98 },
@@ -1096,6 +1299,257 @@ async function loadTonKho() {
     <td>${fmt(r.gia_nhap_cuoi)}</td><td>${fmt(r.gia_ban)}</td>
     <td class="text-pink-700 font-medium">${fmt((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0))}</td></tr>`).join('')
     || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+}
+
+// ============ CÔNG NỢ NCC ============
+async function loadCongNoNCC() {
+  const q = searchCNncc?.value || '';
+  const { data } = await sb.from('view_cong_no_ncc').select('*');
+  let f = (data||[]).filter(r => r.con_no > 0); // Chỉ hiện NCC có công nợ
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq)); }
+  f.sort((a,b) => (b.con_no||0)-(a.con_no||0));
+  
+  // Stats
+  const allData = data || [];
+  cnNccTotal.textContent = fmt(allData.reduce((s,r)=>s+(r.con_no||0),0));
+  cnNccCount.textContent = allData.filter(r=>r.con_no>0).length;
+  cnNccNhap.textContent = fmt(allData.reduce((s,r)=>s+(r.tong_nhap||0),0));
+  cnNccTT.textContent = fmt(allData.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
+  congNoNCCTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
+    <td class="p-2 font-semibold">${r.ten}</td>
+    <td class="p-2">${r.so_dien_thoai||'-'}</td>
+    <td class="p-2 text-right text-blue-700">${fmt(r.tong_nhap)}</td>
+    <td class="p-2 text-right text-green-700">${fmt(r.tong_thanh_toan)}</td>
+    <td class="p-2 text-right debt-positive">${fmt(r.con_no)}</td>
+    <td class="p-2 text-center text-xs"><span class="badge bg-blue-100 text-blue-700">${r.so_phieu_nhap} nhập</span><br><span class="badge bg-green-100 text-green-700">${r.so_phieu_tt} TT</span></td>
+    <td class="p-2 text-center space-x-1">
+      <button onclick="openThanhToanNCC('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💸 Thanh toán</button>
+      <button onclick="viewLichSuNCC('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
+    </td></tr>`).join('')
+    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có công nợ nhà cung cấp</td></tr>';
+}
+
+async function openThanhToanNCC(nccId, editId = null) {
+  // Load thông tin NCC và công nợ
+  const { data: ncc } = await sb.from('view_cong_no_ncc').select('*').eq('id', nccId).single();
+  if (!ncc) return;
+  
+  currentTtNccId = nccId;
+  ttNccEditId.value = editId || '';
+  ttNccTitle.textContent = editId ? '✏️ Sửa phiếu thanh toán' : '💼 Lập phiếu thanh toán NCC';
+  
+  ttNccTen.textContent = ncc.ten;
+  ttNccConNo.textContent = fmt(ncc.con_no);
+  ttNccTongNhap.textContent = fmt(ncc.tong_nhap);
+  ttNccDaTT.textContent = fmt(ncc.tong_thanh_toan);
+  
+  thanhToanNCCForm.reset();
+  ttNccNgay.value = now();
+  tempTtNccImg = null;
+  ttNccImgPreview.innerHTML = '';
+  
+  // Load lịch sử thanh toán
+  const { data: lichSu } = await sb.from('phieu_thanh_toan_ncc').select('*').eq('ncc_id', nccId).order('ngay_thanh_toan', {ascending:false});
+  ttNccLichSu.innerHTML = (lichSu||[]).map(ls => {
+    const hinhThucText = ls.hinh_thuc === 'chuyen_khoan' ? '💳 CK' : '💵 TM';
+    return `<tr class="border-t">
+      <td class="p-2 font-mono text-xs">${ls.ma_phieu}</td>
+      <td class="p-2 text-xs">${ls.ngay_thanh_toan}</td>
+      <td class="p-2 text-xs">${hinhThucText}</td>
+      <td class="p-2 text-right font-bold text-green-700">${fmt(ls.so_tien)}</td>
+      <td class="p-2 text-xs">${ls.noi_dung||'-'}</td>
+      <td class="p-2 text-center">
+        ${ls.hinh_anh ? `<button onclick="showLightbox('${ls.hinh_anh}')" class="btn-action bg-purple-100 text-purple-700">📷</button>` : ''}
+        <button onclick="deleteThanhToanNCC('${ls.id}','${nccId}')" class="btn-action bg-red-100 text-red-700">🗑️</button>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thanh toán</td></tr>';
+  
+  // Nếu đang sửa
+  if (editId) {
+    const { data: ls } = await sb.from('phieu_thanh_toan_ncc').select('*').eq('id', editId).single();
+    if (ls) {
+      ttNccSoTien.value = fmtNum(ls.so_tien);
+      ttNccNgay.value = ls.ngay_thanh_toan;
+      ttNccHinhThuc.value = ls.hinh_thuc;
+      ttNccNoiDung.value = ls.noi_dung || '';
+      ttNccGhiChu.value = ls.ghi_chu || '';
+      if (ls.hinh_anh) renderExistingImages([ls.hinh_anh], 'ttNccImgPreview', 'tt_ncc', true);
+    }
+  }
+  
+  openModal('thanhToanNCCModal');
+}
+
+thanhToanNCCForm.onsubmit = async e => {
+  e.preventDefault();
+  const soTien = parseMoney(ttNccSoTien.value);
+  if (soTien <= 0) return alert('Số tiền phải lớn hơn 0!');
+  
+  // Kiểm tra không vượt công nợ (chỉ khi tạo mới)
+  const editId = ttNccEditId.value;
+  if (!editId) {
+    const { data: ncc } = await sb.from('view_cong_no_ncc').select('con_no').eq('id', currentTtNccId).single();
+    if (soTien > (ncc?.con_no || 0)) {
+      if (!confirm(`⚠️ Số tiền thanh toán (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(ncc?.con_no||0)}).\nBạn có muốn tiếp tục không?`)) return;
+    }
+  }
+  
+  const payload = {
+    ncc_id: currentTtNccId,
+    ngay_thanh_toan: ttNccNgay.value,
+    so_tien: soTien,
+    hinh_thuc: ttNccHinhThuc.value,
+    noi_dung: ttNccNoiDung.value,
+    ghi_chu: ttNccGhiChu.value,
+    hinh_anh: tempTtNccImg
+  };
+  
+  if (editId) {
+    const { error } = await sb.from('phieu_thanh_toan_ncc').update(payload).eq('id', editId);
+    if (error) return alert(error.message);
+  } else {
+    const { error } = await sb.from('phieu_thanh_toan_ncc').insert({ ma_phieu: 'TTN'+Date.now().toString().slice(-8), ...payload });
+    if (error) return alert(error.message);
+  }
+  
+  alert('✅ Đã ghi nhận thanh toán');
+  closeModal('thanhToanNCCModal');
+  loadCongNoNCC();
+};
+
+async function deleteThanhToanNCC(id, nccId) {
+  if (!confirm('Xóa phiếu thanh toán này?')) return;
+  await sb.from('phieu_thanh_toan_ncc').delete().eq('id', id);
+  openThanhToanNCC(nccId);
+  loadCongNoNCC();
+}
+
+function viewLichSuNCC(nccId) {
+  openThanhToanNCC(nccId);
+}
+
+// ============ CÔNG NỢ KH ============
+async function loadCongNoKH() {
+  const q = searchCNkh?.value || '';
+  const { data } = await sb.from('view_cong_no_kh').select('*');
+  let f = (data||[]).filter(r => r.con_no > 0);
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq)); }
+  f.sort((a,b) => (b.con_no||0)-(a.con_no||0));
+  
+  const allData = data || [];
+  cnKhTotal.textContent = fmt(allData.reduce((s,r)=>s+(r.con_no||0),0));
+  cnKhCount.textContent = allData.filter(r=>r.con_no>0).length;
+  cnKhXuat.textContent = fmt(allData.reduce((s,r)=>s+(r.tong_xuat||0),0));
+  cnKhTT.textContent = fmt(allData.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
+  congNoKHTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
+    <td class="p-2 font-semibold">${r.ten}</td>
+    <td class="p-2">${r.so_dien_thoai||'-'}</td>
+    <td class="p-2 text-right text-blue-700">${fmt(r.tong_xuat)}</td>
+    <td class="p-2 text-right text-green-700">${fmt(r.tong_thanh_toan)}</td>
+    <td class="p-2 text-right debt-positive">${fmt(r.con_no)}</td>
+    <td class="p-2 text-center text-xs"><span class="badge bg-blue-100 text-blue-700">${r.so_phieu_xuat} xuất</span><br><span class="badge bg-green-100 text-green-700">${r.so_phieu_tt} thu</span></td>
+    <td class="p-2 text-center space-x-1">
+      <button onclick="openThanhToanKH('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💰 Thu tiền</button>
+      <button onclick="viewLichSuKH('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
+    </td></tr>`).join('')
+    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có công nợ khách hàng</td></tr>';
+}
+
+async function openThanhToanKH(khId, editId = null) {
+  const { data: kh } = await sb.from('view_cong_no_kh').select('*').eq('id', khId).single();
+  if (!kh) return;
+  
+  currentTtKhId = khId;
+  ttKhEditId.value = editId || '';
+  ttKhTitle.textContent = editId ? '✏️ Sửa phiếu thu tiền' : '💰 Lập phiếu thu tiền từ KH';
+  
+  ttKhTen.textContent = kh.ten;
+  ttKhConNo.textContent = fmt(kh.con_no);
+  ttKhTongXuat.textContent = fmt(kh.tong_xuat);
+  ttKhDaTT.textContent = fmt(kh.tong_thanh_toan);
+  
+  thanhToanKHForm.reset();
+  ttKhNgay.value = now();
+  tempTtKhImg = null;
+  ttKhImgPreview.innerHTML = '';
+  
+  const { data: lichSu } = await sb.from('phieu_thanh_toan_kh').select('*').eq('khach_hang_id', khId).order('ngay_thanh_toan', {ascending:false});
+  ttKhLichSu.innerHTML = (lichSu||[]).map(ls => {
+    const hinhThucText = ls.hinh_thuc === 'chuyen_khoan' ? '💳 CK' : '💵 TM';
+    return `<tr class="border-t">
+      <td class="p-2 font-mono text-xs">${ls.ma_phieu}</td>
+      <td class="p-2 text-xs">${ls.ngay_thanh_toan}</td>
+      <td class="p-2 text-xs">${hinhThucText}</td>
+      <td class="p-2 text-right font-bold text-green-700">${fmt(ls.so_tien)}</td>
+      <td class="p-2 text-xs">${ls.noi_dung||'-'}</td>
+      <td class="p-2 text-center">
+        ${ls.hinh_anh ? `<button onclick="showLightbox('${ls.hinh_anh}')" class="btn-action bg-purple-100 text-purple-700">📷</button>` : ''}
+        <button onclick="deleteThanhToanKH('${ls.id}','${khId}')" class="btn-action bg-red-100 text-red-700">🗑️</button>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thu tiền</td></tr>';
+  
+  if (editId) {
+    const { data: ls } = await sb.from('phieu_thanh_toan_kh').select('*').eq('id', editId).single();
+    if (ls) {
+      ttKhSoTien.value = fmtNum(ls.so_tien);
+      ttKhNgay.value = ls.ngay_thanh_toan;
+      ttKhHinhThuc.value = ls.hinh_thuc;
+      ttKhNoiDung.value = ls.noi_dung || '';
+      ttKhGhiChu.value = ls.ghi_chu || '';
+      if (ls.hinh_anh) renderExistingImages([ls.hinh_anh], 'ttKhImgPreview', 'tt_kh', true);
+    }
+  }
+  
+  openModal('thanhToanKHModal');
+}
+
+thanhToanKHForm.onsubmit = async e => {
+  e.preventDefault();
+  const soTien = parseMoney(ttKhSoTien.value);
+  if (soTien <= 0) return alert('Số tiền phải lớn hơn 0!');
+  
+  const editId = ttKhEditId.value;
+  if (!editId) {
+    const { data: kh } = await sb.from('view_cong_no_kh').select('con_no').eq('id', currentTtKhId).single();
+    if (soTien > (kh?.con_no || 0)) {
+      if (!confirm(`⚠️ Số tiền thu (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(kh?.con_no||0)}).\nBạn có muốn tiếp tục không?`)) return;
+    }
+  }
+  
+  const payload = {
+    khach_hang_id: currentTtKhId,
+    ngay_thanh_toan: ttKhNgay.value,
+    so_tien: soTien,
+    hinh_thuc: ttKhHinhThuc.value,
+    noi_dung: ttKhNoiDung.value,
+    ghi_chu: ttKhGhiChu.value,
+    hinh_anh: tempTtKhImg
+  };
+  
+  if (editId) {
+    const { error } = await sb.from('phieu_thanh_toan_kh').update(payload).eq('id', editId);
+    if (error) return alert(error.message);
+  } else {
+    const { error } = await sb.from('phieu_thanh_toan_kh').insert({ ma_phieu: 'TTK'+Date.now().toString().slice(-8), ...payload });
+    if (error) return alert(error.message);
+  }
+  
+  alert('✅ Đã ghi nhận thu tiền');
+  closeModal('thanhToanKHModal');
+  loadCongNoKH();
+};
+
+async function deleteThanhToanKH(id, khId) {
+  if (!confirm('Xóa phiếu thu tiền này?')) return;
+  await sb.from('phieu_thanh_toan_kh').delete().eq('id', id);
+  openThanhToanKH(khId);
+  loadCongNoKH();
+}
+
+function viewLichSuKH(khId) {
+  openThanhToanKH(khId);
 }
 
 // ============ NCC / KH ============
@@ -1149,6 +1603,13 @@ khForm.onsubmit = async e => {
 
 // ============ KHỞI ĐỘNG ============
 setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
+
+// Attach money input cho form thanh toán
+document.addEventListener('DOMContentLoaded', () => {
+  attachMoneyInput(ttNccSoTien);
+  attachMoneyInput(ttKhSoTien);
+});
+
 (async () => {
   await initComboboxes();
   nkNCCInput.addEventListener('focus', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
