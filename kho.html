@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v4.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v5.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -33,6 +33,37 @@
   .combobox-add-new { padding: 8px 12px; background: #ec4899; color: white; cursor: pointer; font-weight: 600; font-size: 14px; }
   .combobox-add-new:hover { background: #db2777; }
   .btn-action { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+  
+  /* Searchable Dropdown Styles */
+  .searchable-dropdown { position: relative; }
+  .dropdown-toggle { 
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: white; border: 2px solid #f9a8d4; 
+    border-radius: 10px; cursor: pointer; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .dropdown-toggle:hover { border-color: #ec4899; }
+  .dropdown-toggle.active { border-color: #ec4899; box-shadow: 0 0 0 3px rgba(236,72,153,0.1); }
+  .dropdown-panel { 
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; 
+    background: white; border: 1px solid #e5e7eb; border-radius: 10px; 
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); 
+    z-index: 55; display: none; overflow: hidden;
+  }
+  .dropdown-panel.active { display: block; }
+  .dropdown-search { 
+    width: 100%; padding: 10px 14px; border: none; border-bottom: 1px solid #e5e7eb; 
+    font-size: 14px; outline: none; 
+  }
+  .dropdown-items { max-height: 280px; overflow-y: auto; }
+  .dropdown-item { 
+    padding: 10px 14px; cursor: pointer; font-size: 14px; 
+    border-bottom: 1px solid #f3f4f6; transition: background 0.15s;
+  }
+  .dropdown-item:hover { background: #fdf2f8; }
+  .dropdown-item.selected { background: #fce7f3; font-weight: 600; color: #be185d; }
+  .dropdown-item .item-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .dropdown-empty { padding: 20px; text-align: center; color: #9ca3af; font-size: 14px; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -42,7 +73,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý chuyên nghiệp v4.0</p>
+      <p class="text-xs text-pink-200">Quản lý chuyên nghiệp v5.0</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -60,7 +91,7 @@
 
   <main class="flex-1 ml-64 p-6">
     
-    <!-- DASHBOARD -->
+    <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
       <h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -69,24 +100,36 @@
         <div class="card p-5 border-l-4 border-yellow-500"><p class="text-gray-500 text-sm">Sắp hết hàng</p><p id="statLow" class="text-3xl font-bold text-yellow-700 mt-2">0</p></div>
         <div class="card p-5 border-l-4 border-blue-500"><p class="text-gray-500 text-sm">Doanh thu tháng</p><p id="statRevenue" class="text-2xl font-bold text-blue-700 mt-2">0đ</p></div>
       </div>
+      
       <div class="card p-5">
-        <h3 class="font-bold text-pink-900 mb-3">⚠️ Cảnh báo tồn kho thấp (theo NCC)</h3>
-        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên SP</th><th>Nhà cung cấp</th><th>Tồn</th><th>Tối thiểu</th></tr></thead><tbody id="lowStockTable"></tbody></table></div>
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-pink-900">📋 Chi tiết tồn kho theo Nhà cung cấp</h3>
+          <input id="searchDashboard" onkeyup="loadDashboardTable()" placeholder="🔍 Tìm kiếm..." class="p-2 border rounded-lg w-64">
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="text-left">
+              <th class="p-2">Mã</th><th>Tên hàng</th><th>Nhà cung cấp</th>
+              <th>Số vòi</th><th>Phân loại</th><th>Tồn</th>
+            </tr></thead>
+            <tbody id="dashboardTable"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
     <!-- SẢN PHẨM -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">🌺 Quản lý sản phẩm</h2>
+        <h2 class="text-2xl font-bold text-pink-900">🌺 Quản lý sản phẩm (cộng dồn theo NCC)</h2>
         <button onclick="openSanPhamModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm sản phẩm</button>
       </div>
       <div class="card p-4">
-        <input id="searchSanPham" onkeyup="loadSanPham()" placeholder="🔍 Tìm theo tên hàng hoặc nhà cung cấp (hỗ trợ không dấu)..." class="w-full p-2 border rounded-lg mb-3">
+        <input id="searchSanPham" onkeyup="loadSanPham()" placeholder="🔍 Tìm theo tên hàng (hỗ trợ không dấu)..." class="w-full p-2 border rounded-lg mb-3">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead><tr class="text-left">
-              <th class="p-2">Mã</th><th>Tên hàng</th><th>Nhà cung cấp</th><th>Số vòi</th><th>Phân loại</th><th>Tồn</th><th>Thao tác</th>
+              <th class="p-2">Mã</th><th>Tên hàng</th><th>Số vòi</th><th>Phân loại</th><th>Tồn (tổng)</th><th>Thao tác</th>
             </tr></thead>
             <tbody id="sanPhamTable"></tbody>
           </table>
@@ -141,25 +184,43 @@
 
     <!-- NHÀ CUNG CẤP -->
     <div id="ncc" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">🏭 Nhà cung cấp</h2>
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-pink-900">🏭 Nhà cung cấp</h2>
+        <button onclick="openNCCModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm NCC</button>
+      </div>
       <div class="card p-4">
-        <div class="flex gap-2 mb-3">
-          <input id="searchNCC" onkeyup="loadNCC()" placeholder="🔍 Tìm NCC (hỗ trợ không dấu)..." class="flex-1 p-2 border rounded-lg">
-          <button onclick="openNCCModal()" class="btn-primary text-white px-4 py-2 rounded-lg">+ Thêm mới</button>
+        <div class="searchable-dropdown mb-4">
+          <div class="dropdown-toggle" onclick="toggleDropdown('nccDropdown')">
+            <span id="nccDropdownText">🔍 Chọn hoặc tìm kiếm nhà cung cấp...</span>
+            <span>▼</span>
+          </div>
+          <div id="nccDropdown" class="dropdown-panel">
+            <input type="text" class="dropdown-search" id="nccDropdownSearch" placeholder="Gõ để tìm kiếm (hỗ trợ không dấu)..." oninput="filterDropdown('ncc')">
+            <div id="nccDropdownItems" class="dropdown-items"></div>
+          </div>
         </div>
-        <div id="nccList" class="space-y-2"></div>
+        <div id="nccDetail" class="mt-4"></div>
       </div>
     </div>
 
     <!-- KHÁCH HÀNG -->
     <div id="khach_hang" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">👥 Khách hàng</h2>
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
+        <button onclick="openKHModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm khách</button>
+      </div>
       <div class="card p-4">
-        <div class="flex gap-2 mb-3">
-          <input id="searchKH" onkeyup="loadKH()" placeholder="🔍 Tìm khách hàng (hỗ trợ không dấu)..." class="flex-1 p-2 border rounded-lg">
-          <button onclick="openKHModal()" class="btn-primary text-white px-4 py-2 rounded-lg">+ Thêm mới</button>
+        <div class="searchable-dropdown mb-4">
+          <div class="dropdown-toggle" onclick="toggleDropdown('khDropdown')">
+            <span id="khDropdownText">🔍 Chọn hoặc tìm kiếm khách hàng...</span>
+            <span>▼</span>
+          </div>
+          <div id="khDropdown" class="dropdown-panel">
+            <input type="text" class="dropdown-search" id="khDropdownSearch" placeholder="Gõ để tìm kiếm (hỗ trợ không dấu)..." oninput="filterDropdown('kh')">
+            <div id="khDropdownItems" class="dropdown-items"></div>
+          </div>
         </div>
-        <div id="khList" class="space-y-2"></div>
+        <div id="khDetail" class="mt-4"></div>
       </div>
     </div>
 
@@ -321,7 +382,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const fmt = n => new Intl.NumberFormat('vi-VN').format(n||0) + 'đ';
 const now = () => new Date().toISOString().split('T')[0];
-const removeDiacritics = str => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+const removeDiacritics = str => (str||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 // ============ NAVIGATION ============
 function showTab(id, el) {
@@ -335,7 +396,7 @@ function showTab(id, el) {
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 
-// ============ SMART COMBOBOX ============
+// ============ SMART COMBOBOX (cho form nhập/xuất) ============
 let allNCC = [], allKH = [];
 async function initComboboxes() {
   const { data: n } = await sb.from('nha_cung_cap').select('*').order('ten');
@@ -372,8 +433,6 @@ function selectCombobox(inputId, listId, hiddenId, id, ten, sdt, diachi) {
     document.getElementById('xkSDT').value = sdt;
     document.getElementById('xkDiaChi').value = diachi;
   }
-  // Trigger recalc nếu đang trong form nhập/xuất
-  if (inputId === 'nkNCCInput') refreshNKCPrices();
 }
 
 async function quickAdd(type, ten) {
@@ -387,11 +446,137 @@ async function quickAdd(type, ten) {
 
 document.addEventListener('click', e => {
   if (!e.target.closest('.combobox-container')) document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
+  if (!e.target.closest('.searchable-dropdown')) document.querySelectorAll('.dropdown-panel').forEach(p => p.classList.remove('active'));
+  if (!e.target.closest('.searchable-dropdown')) document.querySelectorAll('.dropdown-toggle').forEach(t => t.classList.remove('active'));
 });
 
-// ============ DASHBOARD ============
+// ============ SEARCHABLE DROPDOWN (cho tab NCC/KH) ============
+function toggleDropdown(id) {
+  const panel = document.getElementById(id);
+  const toggle = panel.previousElementSibling;
+  const isActive = panel.classList.contains('active');
+  // Đóng tất cả dropdown khác
+  document.querySelectorAll('.dropdown-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.dropdown-toggle').forEach(t => t.classList.remove('active'));
+  if (!isActive) {
+    panel.classList.add('active');
+    toggle.classList.add('active');
+    const search = panel.querySelector('.dropdown-search');
+    setTimeout(() => search.focus(), 50);
+  }
+}
+
+function filterDropdown(type) {
+  const searchId = type === 'ncc' ? 'nccDropdownSearch' : 'khDropdownSearch';
+  const itemsId = type === 'ncc' ? 'nccDropdownItems' : 'khDropdownItems';
+  const q = removeDiacritics(document.getElementById(searchId).value);
+  const items = type === 'ncc' ? allNCC : allKH;
+  
+  const filtered = q ? items.filter(i => removeDiacritics(i.ten).includes(q) || removeDiacritics(i.so_dien_thoai||'').includes(q)) : items;
+  
+  let html = '';
+  if (filtered.length === 0) {
+    html = '<div class="dropdown-empty">Không tìm thấy kết quả</div>';
+  } else {
+    filtered.forEach(i => {
+      const sub = type === 'ncc' 
+        ? `📞 ${i.so_dien_thoai||'-'} | 📍 ${i.dia_chi||'-'}` 
+        : `📞 ${i.so_dien_thoai||'-'} | ✉️ ${i.email||'-'}`;
+      html += `<div class="dropdown-item" onclick="selectDropdownItem('${type}', '${i.id}')">
+        <div class="font-semibold">${i.ten}</div>
+        <div class="item-sub">${sub}</div>
+      </div>`;
+    });
+  }
+  document.getElementById(itemsId).innerHTML = html;
+}
+
+async function selectDropdownItem(type, id) {
+  // Đóng dropdown
+  const panelId = type === 'ncc' ? 'nccDropdown' : 'khDropdown';
+  const textId = type === 'ncc' ? 'nccDropdownText' : 'khDropdownText';
+  const detailId = type === 'ncc' ? 'nccDetail' : 'khDetail';
+  const table = type === 'ncc' ? 'nha_cung_cap' : 'khach_hang';
+  
+  document.getElementById(panelId).classList.remove('active');
+  document.getElementById(panelId).previousElementSibling.classList.remove('active');
+  
+  const { data } = await sb.from(table).select('*').eq('id', id).single();
+  if (!data) return;
+  
+  document.getElementById(textId).textContent = `✅ ${data.ten}`;
+  
+  // Hiển thị chi tiết
+  let detailHtml = `
+    <div class="bg-gradient-to-r from-pink-50 to-pink-100 rounded-xl p-5 border-2 border-pink-200">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <h3 class="text-xl font-bold text-pink-900">${data.ten}</h3>
+          <p class="text-sm text-gray-600 mt-1">📞 ${data.so_dien_thoai||'-'} | 📍 ${data.dia_chi||'-'}</p>
+          ${type === 'ncc' ? `<p class="text-sm text-gray-600">🏷️ MST: ${data.ma_so_thue||'-'}</p>` : `<p class="text-sm text-gray-600">✉️ ${data.email||'-'}</p>`}
+        </div>
+        <div class="space-x-2">
+          <button onclick="${type === 'ncc' ? `editNCC('${id}')` : `editKH('${id}')`}" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
+          <button onclick="${type === 'ncc' ? `deleteNCC('${id}')` : `deleteKH('${id}')`}" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
+        </div>
+      </div>`;
+  
+  // Nếu là NCC, hiển thị thêm các SP đang cung cấp
+  if (type === 'ncc') {
+    const { data: spnList } = await sb.from('san_pham_ncc').select('*, san_pham(ma, ten, so_voi, phan_loai), view_ton_kho(so_luong_ton)').eq('ncc_id', id);
+    if (spnList && spnList.length > 0) {
+      detailHtml += `<div class="mt-4 pt-4 border-t border-pink-200">
+        <h4 class="font-bold text-pink-800 mb-2">📦 Sản phẩm đang cung cấp (${spnList.length})</h4>
+        <div class="overflow-x-auto"><table class="w-full text-sm bg-white rounded">
+          <thead><tr class="bg-pink-50"><th class="p-2 text-left">Mã</th><th class="p-2 text-left">Tên</th><th class="p-2 text-left">Số vòi</th><th class="p-2 text-left">Loại</th><th class="p-2 text-right">Tồn</th></tr></thead>
+          <tbody>`;
+      spnList.forEach(spn => {
+        const ton = spn.view_ton_kho?.so_luong_ton || 0;
+        detailHtml += `<tr class="border-t"><td class="p-2 font-mono">${spn.san_pham?.ma}</td>
+          <td>${spn.san_pham?.ten}</td><td>${spn.san_pham?.so_voi||1} vòi</td>
+          <td><span class="badge bg-pink-100 text-pink-700">${spn.san_pham?.phan_loai||'-'}</span></td>
+          <td class="text-right font-bold ${ton<=5?'text-red-600':'text-green-700'}">${ton}</td></tr>`;
+      });
+      detailHtml += `</tbody></table></div></div>`;
+    } else {
+      detailHtml += `<div class="mt-4 pt-4 border-t border-pink-200 text-center text-gray-500">Chưa có sản phẩm nào từ NCC này</div>`;
+    }
+  }
+  
+  // Nếu là KH, hiển thị lịch sử mua hàng
+  if (type === 'kh') {
+    const { data: pxList } = await sb.from('phieu_xuat').select('ma_phieu, ngay_xuat, tong_tien, trang_thai_thanh_toan').eq('khach_hang_id', id).order('ngay_xuat', {ascending: false}).limit(10);
+    if (pxList && pxList.length > 0) {
+      const totalSpent = pxList.reduce((s,r) => s + (r.tong_tien||0), 0);
+      detailHtml += `<div class="mt-4 pt-4 border-t border-pink-200">
+        <div class="flex justify-between items-center mb-2">
+          <h4 class="font-bold text-pink-800">💰 Lịch sử mua hàng</h4>
+          <span class="text-sm font-bold text-green-700">Tổng chi: ${fmt(totalSpent)}</span>
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm bg-white rounded">
+          <thead><tr class="bg-pink-50"><th class="p-2 text-left">Mã phiếu</th><th class="p-2 text-left">Ngày</th><th class="p-2 text-right">Tổng tiền</th><th class="p-2 text-center">Trạng thái</th></tr></thead>
+          <tbody>`;
+      const statusMap = { chua_thanh_toan: ['⚠️ Chưa TT','bg-red-100 text-red-700'], da_thanh_toan: ['✅ Đã TT','bg-green-100 text-green-700'], thanh_toan_mot_phan: ['💰 Một phần','bg-yellow-100 text-yellow-700'] };
+      pxList.forEach(px => {
+        const [txt, cls] = statusMap[px.trang_thai_thanh_toan] || ['-',''];
+        detailHtml += `<tr class="border-t"><td class="p-2 font-mono">${px.ma_phieu}</td>
+          <td>${px.ngay_xuat}</td><td class="text-right font-bold text-green-700">${fmt(px.tong_tien)}</td>
+          <td class="text-center"><span class="badge ${cls}">${txt}</span></td></tr>`;
+      });
+      detailHtml += `</tbody></table></div></div>`;
+    } else {
+      detailHtml += `<div class="mt-4 pt-4 border-t border-pink-200 text-center text-gray-500">Chưa có lịch sử mua hàng</div>`;
+    }
+  }
+  
+  detailHtml += `</div>`;
+  document.getElementById(detailId).innerHTML = detailHtml;
+}
+
+// ============ TỔNG QUAN ============
 async function loadDashboard() {
-  const { data: inv } = await sb.from('view_tong_ton').select('*');
+  // Stat cards - dùng view cộng dồn
+  const { data: inv } = await sb.from('view_ton_theo_san_pham').select('*');
   document.getElementById('statProducts').textContent = inv?.length || 0;
   document.getElementById('statStock').textContent = inv?.reduce((s,r) => s + (r.so_luong_ton||0), 0) || 0;
   const low = inv?.filter(r => r.trang_thai_ton === 'sap_het') || [];
@@ -400,30 +585,24 @@ async function loadDashboard() {
   const { data: outs } = await sb.from('phieu_xuat').select('tong_tien').gte('ngay_xuat', month+'-01');
   document.getElementById('statRevenue').textContent = fmt(outs?.reduce((s,r) => s + (r.tong_tien||0), 0) || 0);
   
-  // Cảnh báo theo NCC
-  const { data: lowNCC } = await sb.from('view_ton_kho').select('*').eq('trang_thai_ton', 'sap_het');
-  document.getElementById('lowStockTable').innerHTML = lowNCC?.slice(0,10).map(r => `
-    <tr class="border-t"><td class="p-2 font-mono">${r.ma}</td><td>${r.ten}</td>
-    <td class="font-semibold text-pink-700">${r.ten_ncc}</td>
-    <td class="text-red-600 font-bold">${r.so_luong_ton}</td><td>${r.ton_toi_thieu}</td></tr>
-  `).join('') || '<tr><td colspan="5" class="p-3 text-center text-gray-400">✅ Tất cả tồn kho ổn định</td></tr>';
+  // Bảng chi tiết theo NCC
+  loadDashboardTable();
 }
 
-// ============ SẢN PHẨM (chỉ 7 cột) ============
-async function loadSanPham() {
-  const q = document.getElementById('searchSanPham')?.value || '';
+async function loadDashboardTable() {
+  const q = document.getElementById('searchDashboard')?.value || '';
   const { data } = await sb.from('view_ton_kho').select('*');
-  if (!data) return;
-  
-  // Filter client-side để hỗ trợ không dấu chính xác
-  let filtered = data;
+  let filtered = data || [];
   if (q) {
     const nq = removeDiacritics(q);
-    filtered = data.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq));
+    filtered = filtered.filter(r => 
+      removeDiacritics(r.ten).includes(nq) || 
+      removeDiacritics(r.ma).includes(nq) || 
+      removeDiacritics(r.ten_ncc||'').includes(nq)
+    );
   }
   
-  // Group theo (san_pham_id, ncc_id) - mỗi dòng là 1 combo SP-NCC
-  document.getElementById('sanPhamTable').innerHTML = filtered.map(r => `
+  document.getElementById('dashboardTable').innerHTML = filtered.map(r => `
     <tr class="border-t hover:bg-pink-50">
       <td class="p-2 font-mono">${r.ma}</td>
       <td class="font-semibold">${r.ten}</td>
@@ -431,21 +610,71 @@ async function loadSanPham() {
       <td class="text-center">${r.so_voi||1} vòi</td>
       <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
       <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-      <td><button onclick="openSanPhamNCCDetail('${r.san_pham_id}','${r.ncc_id}')" class="btn-action bg-blue-100 text-blue-700">👁️ Xem</button></td>
-    </tr>`).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có sản phẩm. Hãy thêm SP và tạo quan hệ với NCC qua phiếu nhập.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có dữ liệu tồn kho</td></tr>';
 }
 
-async function openSanPhamNCCDetail(spId, nccId) {
+// ============ SẢN PHẨM (cộng dồn) ============
+async function loadSanPham() {
+  const q = document.getElementById('searchSanPham')?.value || '';
+  let query = sb.from('view_ton_theo_san_pham').select('*').order('ten');
+  if (q) {
+    const nq = removeDiacritics(q);
+    // ilike không hỗ trợ không dấu tốt, filter client-side
+  }
+  const { data } = await query;
+  let filtered = data || [];
+  if (q) {
+    const nq = removeDiacritics(q);
+    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq));
+  }
+  
+  document.getElementById('sanPhamTable').innerHTML = filtered.map(r => `
+    <tr class="border-t hover:bg-pink-50">
+      <td class="p-2 font-mono">${r.ma}</td>
+      <td class="font-semibold">${r.ten}</td>
+      <td class="text-center">${r.so_voi||1} vòi</td>
+      <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
+      <td class="font-bold text-lg ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
+      <td>
+        <button onclick="viewSanPhamDetail('${r.id}')" class="btn-action bg-blue-100 text-blue-700">👁️ Chi tiết NCC</button>
+        <button onclick="editSanPham('${r.id}')" class="btn-action bg-yellow-100 text-yellow-700">✏️ Sửa</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có sản phẩm</td></tr>';
+}
+
+async function viewSanPhamDetail(spId) {
   const { data: sp } = await sb.from('san_pham').select('*').eq('id', spId).single();
-  const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', nccId).single();
-  const { data: spn } = await sb.from('san_pham_ncc').select('*').eq('san_pham_id', spId).eq('ncc_id', nccId).single();
-  const { data: ton } = await sb.from('view_ton_kho').select('*').eq('san_pham_id', spId).eq('ncc_id', nccId).single();
-  alert(`📋 CHI TIẾT SẢN PHẨM - NCC\n\nMã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 NCC: ${ncc.ten}\n💰 Giá nhập cuối: ${fmt(spn?.gia_nhap_cuoi)}\n💵 Giá bán: ${fmt(spn?.gia_ban)}\n📦 Tồn kho: ${ton?.so_luong_ton || 0} chậu`);
+  const { data: spnList } = await sb.from('view_ton_kho').select('*').eq('san_pham_id', spId);
+  
+  let msg = `📋 CHI TIẾT TỒN KHO THEO NCC\n\nMã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 TỒN THEO NHÀ CUNG CẤP:\n`;
+  if (spnList && spnList.length > 0) {
+    spnList.forEach(r => {
+      msg += `• ${r.ten_ncc}: ${r.so_luong_ton} chậu (Giá nhập: ${fmt(r.gia_nhap_cuoi)}, Giá bán: ${fmt(r.gia_ban)})\n`;
+    });
+    const total = spnList.reduce((s,r) => s + r.so_luong_ton, 0);
+    msg += `\n💎 TỔNG CỘNG: ${total} chậu`;
+  } else {
+    msg += '(Chưa có dữ liệu nhập từ NCC nào)';
+  }
+  alert(msg);
 }
 
 function openSanPhamModal() {
   document.getElementById('sanPhamForm').reset();
   document.getElementById('spId').value = '';
+  openModal('sanPhamModal');
+}
+
+async function editSanPham(id) {
+  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
+  if (!data) return;
+  document.getElementById('spId').value = id;
+  document.getElementById('spMa').value = data.ma;
+  document.getElementById('spTen').value = data.ten;
+  document.getElementById('spDVT').value = data.don_vi_tinh;
+  document.getElementById('spSoVoi').value = data.so_voi || 1;
+  document.getElementById('spPhanLoai').value = data.phan_loai || 'Trung';
+  document.getElementById('spTonToiThieu').value = data.ton_toi_thieu;
   openModal('sanPhamModal');
 }
 
@@ -462,7 +691,7 @@ document.getElementById('sanPhamForm').onsubmit = async e => {
   closeModal('sanPhamModal'); loadSanPham();
 };
 
-// ============ NHẬP KHO (có sửa) ============
+// ============ NHẬP KHO ============
 function openNhapKhoModal(editId = null) {
   nhapKhoForm.reset();
   document.getElementById('nkChiTiet').innerHTML = '';
@@ -523,10 +752,6 @@ function calcNhapKho() {
   document.getElementById('nkTongTien').textContent = fmt(total);
 }
 
-async function refreshNKCPrices() {
-  // Không tự động refresh giá khi đổi NCC để giữ dữ liệu cũ khi sửa
-}
-
 document.getElementById('nhapKhoForm').onsubmit = async e => {
   e.preventDefault();
   const nccId = document.getElementById('nkNCCId').value;
@@ -541,7 +766,6 @@ document.getElementById('nhapKhoForm').onsubmit = async e => {
   const total = items.reduce((s,i) => s + i.so_luong*i.don_gia, 0);
   const editId = document.getElementById('nkEditId').value;
 
-  // Nếu sửa: xóa chi tiết cũ
   if (editId) {
     await sb.from('chi_tiet_nhap').delete().eq('phieu_nhap_id', editId);
     const { error } = await sb.from('phieu_nhap').update({
@@ -560,7 +784,6 @@ document.getElementById('nhapKhoForm').onsubmit = async e => {
     if (e2) return alert(e2.message);
   }
 
-  // Cập nhật bảng san_pham_ncc: đảm bảo mỗi SP có quan hệ với NCC này, cập nhật giá nhập cuối
   for (const it of items) {
     const { data: existing } = await sb.from('san_pham_ncc').select('*').eq('san_pham_id', it.san_pham_id).eq('ncc_id', nccId).maybeSingle();
     if (existing) {
@@ -594,7 +817,7 @@ async function deleteNhapKho(id) {
   loadNhapKho();
 }
 
-// ============ XUẤT KHO (có sửa + in PDF) ============
+// ============ XUẤT KHO ============
 function openXuatKhoModal(editId = null) {
   xuatKhoForm.reset();
   document.getElementById('xkChiTiet').innerHTML = '';
@@ -635,7 +858,6 @@ async function addXuatKhoRow(preSP = null, preNCC = null, preSL = 1, preDG = 0) 
   const tr = document.createElement('tr');
   tr.className = 'border-b';
   
-  // Lấy danh sách SP duy nhất
   const spMap = {};
   inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id: r.san_pham_id, ten: r.ten, ma: r.ma }; });
   const spList = Object.values(spMap);
@@ -725,7 +947,6 @@ document.getElementById('xuatKhoForm').onsubmit = async e => {
   
   if (!items.length) return alert('Thêm ít nhất 1 sản phẩm (phải chọn cả NCC)!');
   
-  // Check tồn theo NCC
   for (const it of items) {
     const { data: ton } = await sb.from('view_ton_kho').select('so_luong_ton').eq('san_pham_id', it.san_pham_id).eq('ncc_id', it.ncc_id).maybeSingle();
     const tonValue = ton?.so_luong_ton || 0;
@@ -785,7 +1006,6 @@ async function deleteXuatKho(id) {
   loadXuatKho();
 }
 
-// ============ IN PHIẾU XUẤT PDF ============
 async function inPhieuXuat(id) {
   const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*)').eq('id', id).single();
   const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ma, ten, so_voi, phan_loai), nha_cung_cap(ten)').eq('phieu_xuat_id', id);
@@ -793,19 +1013,15 @@ async function inPhieuXuat(id) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
   
-  // Header
   doc.setFontSize(16);
   doc.text('PHIEU XUAT KHO', 105, 20, { align: 'center' });
   doc.setFontSize(11);
   doc.text(`Ma phieu: ${px.ma_phieu}`, 20, 35);
   doc.text(`Ngay: ${px.ngay_xuat}`, 20, 42);
-  
-  // Customer info
   doc.text(`Khach hang: ${px.khach_hang?.ten || '-'}`, 20, 55);
   doc.text(`SDT: ${px.khach_hang?.so_dien_thoai || '-'}`, 20, 62);
   doc.text(`Dia chi: ${px.khach_hang?.dia_chi || '-'}`, 20, 69);
   
-  // Table
   const tableData = items.map((it, i) => [
     i + 1,
     it.san_pham?.ten || '-',
@@ -826,7 +1042,6 @@ async function inPhieuXuat(id) {
     styles: { fontSize: 9 }
   });
   
-  // Total
   const finalY = doc.lastAutoTable.finalY + 10;
   doc.setFontSize(12);
   doc.text(`Tong cong: ${new Intl.NumberFormat('vi-VN').format(px.tong_tien)} VND`, 150, finalY, { align: 'right' });
@@ -837,7 +1052,7 @@ async function inPhieuXuat(id) {
   doc.save(`PhieuXuat_${px.ma_phieu}.pdf`);
 }
 
-// ============ TỒN KHO (theo NCC) ============
+// ============ TỒN KHO ============
 async function loadTonKho() {
   const { data } = await sb.from('view_ton_kho').select('*');
   document.getElementById('tonKhoTable').innerHTML = data?.map(r => {
@@ -855,26 +1070,14 @@ async function loadTonKho() {
   }).join('') || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
 }
 
-// ============ NCC (dạng list + search) ============
+// ============ NCC (dropdown searchable) ============
 async function loadNCC() {
-  const q = document.getElementById('searchNCC')?.value || '';
   const { data } = await sb.from('nha_cung_cap').select('*').order('ten');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq));
-  }
-  document.getElementById('nccList').innerHTML = filtered.map(r => `
-    <div class="flex justify-between items-center p-3 bg-pink-50 rounded-lg hover:bg-pink-100 transition">
-      <div>
-        <div class="font-semibold text-pink-900">${r.ten}</div>
-        <div class="text-sm text-gray-600">📞 ${r.so_dien_thoai||'-'} | 📍 ${r.dia_chi||'-'} | MST: ${r.ma_so_thue||'-'}</div>
-      </div>
-      <div class="space-x-1">
-        <button onclick="editNCC('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-        <button onclick="deleteNCC('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
-      </div>
-    </div>`).join('') || '<p class="text-center text-gray-400 py-4">Không tìm thấy NCC</p>';
+  allNCC = data || [];
+  document.getElementById('nccDropdownText').textContent = '🔍 Chọn hoặc tìm kiếm nhà cung cấp...';
+  document.getElementById('nccDetail').innerHTML = '';
+  document.getElementById('nccDropdownSearch').value = '';
+  filterDropdown('ncc');
 }
 
 function openNCCModal() { nccForm.reset(); nccId.value=''; openModal('nccModal'); }
@@ -895,26 +1098,14 @@ document.getElementById('nccForm').onsubmit = async e => {
   closeModal('nccModal'); loadNCC(); initComboboxes();
 };
 
-// ============ KH (dạng list + search) ============
+// ============ KH (dropdown searchable) ============
 async function loadKH() {
-  const q = document.getElementById('searchKH')?.value || '';
   const { data } = await sb.from('khach_hang').select('*').order('ten');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq));
-  }
-  document.getElementById('khList').innerHTML = filtered.map(r => `
-    <div class="flex justify-between items-center p-3 bg-pink-50 rounded-lg hover:bg-pink-100 transition">
-      <div>
-        <div class="font-semibold text-pink-900">${r.ten}</div>
-        <div class="text-sm text-gray-600">📞 ${r.so_dien_thoai||'-'} | 📍 ${r.dia_chi||'-'} | ✉️ ${r.email||'-'}</div>
-      </div>
-      <div class="space-x-1">
-        <button onclick="editKH('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-        <button onclick="deleteKH('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
-      </div>
-    </div>`).join('') || '<p class="text-center text-gray-400 py-4">Không tìm thấy khách hàng</p>';
+  allKH = data || [];
+  document.getElementById('khDropdownText').textContent = '🔍 Chọn hoặc tìm kiếm khách hàng...';
+  document.getElementById('khDetail').innerHTML = '';
+  document.getElementById('khDropdownSearch').value = '';
+  filterDropdown('kh');
 }
 
 function openKHModal() { khForm.reset(); khId.value=''; openModal('khModal'); }
