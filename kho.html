@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v8.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v9.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -15,22 +15,21 @@
   .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.15); border-left: 4px solid #fbbf24; }
   .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
   .btn-primary { background: linear-gradient(135deg, #ec4899, #db2777); }
-  .btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
-  .status-low { background: #fef2f2; color: #991b1b; }
-  .status-normal { background: #f0fdf4; color: #166534; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
   .modal.active { display: flex; align-items: center; justify-content: center; }
   .tab-content { display: none; }
   .tab-content.active { display: block; }
   table th { background: #fdf2f8; color: #831843; }
   .badge { padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+  .status-low { background: #fef2f2; color: #991b1b; }
+  .status-normal { background: #f0fdf4; color: #166534; }
   .combobox-container { position: relative; }
   .combobox-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); max-height: 300px; overflow-y: auto; z-index: 60; display: none; }
   .combobox-list.active { display: block; }
   .combobox-item { padding: 10px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
   .combobox-item:hover { background: #fdf2f8; }
   .combobox-add-new { padding: 10px 12px; background: #ec4899; color: white; cursor: pointer; font-weight: 600; font-size: 14px; position: sticky; top: 0; }
-  .btn-action { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+  .btn-action { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; }
   .scrollable-table { max-height: 600px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
   .scrollable-table thead { position: sticky; top: 0; z-index: 10; background: white; }
   .warning-duplicate { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
@@ -38,10 +37,9 @@
   .img-thumbnail { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
   .img-thumbnail-wrapper { position: relative; display: inline-block; }
   .img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; color: white; }
-  .upload-btn:hover { transform: translateY(-1px); }
-  .money-input { text-align: right; font-variant-numeric: tabular-nums; }
-  .pdf-template { font-family: 'Inter', 'Arial', sans-serif; background: white; color: #000; padding: 20px; width: 210mm; }
+  .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
+  .money-input { text-align: right; }
+  .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -51,7 +49,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý chuyên nghiệp v8.0</p>
+      <p class="text-xs text-pink-200">Quản lý v9.0</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -62,13 +60,10 @@
       <a onclick="showTab('ncc', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>🏭</span><span>Nhà cung cấp</span></a>
       <a onclick="showTab('khach_hang', this)" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>👥</span><span>Khách hàng</span></a>
     </nav>
-    <div class="mt-4 p-3 bg-white/10 rounded-lg text-xs">
-      <p class="font-semibold">🕐 <span id="currentTime"></span></p>
-    </div>
+    <div class="mt-4 p-3 bg-white/10 rounded-lg text-xs"><p class="font-semibold">🕐 <span id="currentTime"></span></p></div>
   </aside>
 
   <main class="flex-1 ml-64 p-6">
-    
     <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
       <h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
@@ -80,7 +75,7 @@
       </div>
       <div class="card p-5">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-pink-900">📋 Chi tiết tồn kho theo NCC <span class="text-xs font-normal text-gray-500">(sắp xếp tồn giảm dần)</span></h3>
+          <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC <span class="text-xs font-normal text-gray-500">(tồn giảm dần)</span></h3>
           <input id="searchDashboard" onkeyup="loadDashboardTable()" placeholder="🔍 Tìm kiếm..." class="p-2 border rounded-lg w-64">
         </div>
         <div class="overflow-x-auto">
@@ -95,11 +90,11 @@
     <!-- SẢN PHẨM -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">🌺 Quản lý sản phẩm <span class="text-sm font-normal text-gray-500">(tồn giảm dần)</span></h2>
+        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-sm font-normal text-gray-500">(tồn giảm dần)</span></h2>
         <button onclick="openSanPhamModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm sản phẩm</button>
       </div>
       <div class="card p-4">
-        <input id="searchSanPham" onkeyup="loadSanPham()" placeholder="🔍 Tìm theo tên hàng (hỗ trợ không dấu)..." class="w-full p-2 border rounded-lg mb-3">
+        <input id="searchSanPham" onkeyup="loadSanPham()" placeholder="🔍 Tìm theo tên hàng..." class="w-full p-2 border rounded-lg mb-3">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên hàng</th><th>Số vòi</th><th>Phân loại</th><th>Tồn (tổng)</th><th>Thao tác</th></tr></thead>
@@ -118,7 +113,7 @@
       <div class="card p-4">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Nhà cung cấp</th><th>Tổng tiền</th><th>Hình ảnh</th><th>Thao tác</th></tr></thead>
+            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Nhà cung cấp</th><th>Tổng tiền</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody id="nhapKhoTable"></tbody>
           </table>
         </div>
@@ -134,7 +129,7 @@
       <div class="card p-4">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Khách hàng</th><th>SĐT</th><th>Tổng tiền</th><th>Thanh toán</th><th>Thao tác</th></tr></thead>
+            <thead><tr class="text-left"><th class="p-2">Mã phiếu</th><th>Ngày</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody id="xuatKhoTable"></tbody>
           </table>
         </div>
@@ -143,70 +138,69 @@
 
     <!-- TỒN KHO -->
     <div id="ton_kho" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Báo cáo tồn kho (theo NCC)</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC</h2>
       <div class="card p-4">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên SP</th><th>Nhà cung cấp</th><th>ĐVT</th><th>Tồn</th><th>Giá nhập cuối</th><th>Giá bán</th><th>Thành tiền</th></tr></thead>
+            <thead><tr class="text-left"><th class="p-2">Mã</th><th>Tên SP</th><th>Nhà cung cấp</th><th>Tồn</th><th>Giá nhập cuối</th><th>Giá bán</th><th>Thành tiền</th></tr></thead>
             <tbody id="tonKhoTable"></tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- NHÀ CUNG CẤP -->
+    <!-- NCC -->
     <div id="ncc" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">🏭 Nhà cung cấp</h2>
         <button onclick="openNCCModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm NCC</button>
       </div>
       <div class="card p-4">
-        <input id="searchNCC" onkeyup="loadNCC()" placeholder="🔍 Tìm NCC theo tên, SĐT, địa chỉ (hỗ trợ không dấu)..." class="w-full p-2 border rounded-lg mb-3">
+        <input id="searchNCC" onkeyup="loadNCC()" placeholder="🔍 Tìm NCC (không dấu được)..." class="w-full p-2 border rounded-lg mb-3">
         <div class="scrollable-table">
           <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Tên NCC</th><th>SĐT</th><th>Địa chỉ</th><th>MST</th><th class="text-center">Thao tác</th></tr></thead>
+            <thead><tr class="text-left"><th class="p-2">Tên NCC</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody id="nccTable"></tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- KHÁCH HÀNG -->
+    <!-- KH -->
     <div id="khach_hang" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
         <button onclick="openKHModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm khách</button>
       </div>
       <div class="card p-4">
-        <input id="searchKH" onkeyup="loadKH()" placeholder="🔍 Tìm khách hàng theo tên, SĐT, địa chỉ (hỗ trợ không dấu)..." class="w-full p-2 border rounded-lg mb-3">
+        <input id="searchKH" onkeyup="loadKH()" placeholder="🔍 Tìm khách (không dấu được)..." class="w-full p-2 border rounded-lg mb-3">
         <div class="scrollable-table">
           <table class="w-full text-sm">
-            <thead><tr class="text-left"><th class="p-2">Tên khách hàng</th><th>SĐT</th><th>Địa chỉ</th><th>Email</th><th class="text-center">Thao tác</th></tr></thead>
+            <thead><tr class="text-left"><th class="p-2">Tên khách</th><th>SĐT</th><th>Địa chỉ</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody id="khachHangTable"></tbody>
           </table>
         </div>
       </div>
     </div>
-
   </main>
 </div>
 
 <!-- MODAL: Sản phẩm -->
 <div id="sanPhamModal" class="modal">
   <div class="card p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
-    <h3 id="spModalTitle" class="text-xl font-bold text-pink-900 mb-4">🌺 Thêm sản phẩm mới</h3>
+    <h3 id="spModalTitle" class="text-xl font-bold text-pink-900 mb-4">🌺 Thêm sản phẩm</h3>
     <form id="sanPhamForm" class="space-y-3">
       <input type="hidden" id="spId">
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-sm font-medium">Mã SP (tự sinh)</label><input id="spMa" required readonly class="w-full p-2 border rounded bg-gray-50 font-mono"></div>
+        <div><label class="text-sm font-medium">Mã SP (tự sinh)</label><input id="spMa" readonly class="w-full p-2 border rounded bg-gray-50 font-mono"></div>
         <div><label class="text-sm font-medium">Đơn vị</label><input id="spDVT" value="chậu" class="w-full p-2 border rounded"></div>
         <div class="col-span-2">
-          <label class="text-sm font-medium">Tên SP * (gõ để tìm, tự IN HOA)</label>
+          <label class="text-sm font-medium">Tên SP * (tự IN HOA)</label>
           <div class="combobox-container">
             <input id="spTen" required autocomplete="off" class="w-full p-2 border rounded" placeholder="Ví dụ: Vang a33...">
             <div id="spTenList" class="combobox-list"></div>
           </div>
-          <p id="spTenWarning" class="text-xs text-red-600 mt-1 hidden">⚠️ Tên sản phẩm đã tồn tại!</p>
+          <p id="spTenWarning" class="text-xs text-red-600 mt-1 hidden">⚠️ Tên đã tồn tại!</p>
         </div>
         <div><label class="text-sm font-medium">Số vòi</label>
           <select id="spSoVoi" class="w-full p-2 border rounded"><option value="1">1 vòi</option><option value="2">2 vòi</option><option value="3">3 vòi</option><option value="4">4 vòi+</option></select>
@@ -224,7 +218,7 @@
   </div>
 </div>
 
-<!-- MODAL: Nhập kho -->
+<!-- MODAL: Nhập kho (lập/sửa) -->
 <div id="nhapKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="nkTitle" class="text-xl font-bold text-pink-900 mb-4">📥 Lập phiếu nhập kho</h3>
@@ -232,7 +226,7 @@
       <input type="hidden" id="nkEditId">
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-sm font-medium">Nhà cung cấp * (click để xem danh sách)</label>
+          <label class="text-sm font-medium">Nhà cung cấp * (click để xem list)</label>
           <div class="combobox-container">
             <input type="text" id="nkNCCInput" placeholder="🔍 Tìm hoặc chọn NCC..." class="w-full p-2 border rounded" autocomplete="off">
             <div id="nkNCCList" class="combobox-list"></div>
@@ -241,7 +235,6 @@
         </div>
         <div><label class="text-sm font-medium">Ngày nhập</label><input id="nkNgay" type="date" class="w-full p-2 border rounded"></div>
       </div>
-      
       <div class="border-t pt-3">
         <div class="flex justify-between items-center mb-2">
           <h4 class="font-bold text-pink-800">📦 Chi tiết hàng nhập</h4>
@@ -255,19 +248,18 @@
           </table>
         </div>
       </div>
-      
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh & Ghi chú</h4>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="text-sm font-medium mb-2 block">🚚 Hình ảnh xe nhập hàng</label>
+            <label class="text-sm font-medium mb-2 block">🚚 Hình ảnh xe</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('nkXeCamera')" class="upload-btn bg-blue-500">📷 Chụp ảnh</button>
-                <button type="button" onclick="triggerUpload('nkXeFile')" class="upload-btn bg-purple-500">📁 Chọn ảnh</button>
+                <button type="button" onclick="triggerUpload('nkXeCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('nkXeFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="nkXeCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this, 'nkXePreview', 'xe')">
-              <input type="file" id="nkXeFile" accept="image/*" class="hidden" onchange="handleSingleImage(this, 'nkXePreview', 'xe')">
+              <input type="file" id="nkXeCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe')">
+              <input type="file" id="nkXeFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe')">
               <div id="nkXePreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
@@ -275,30 +267,45 @@
             <label class="text-sm font-medium mb-2 block">📦 Hình ảnh hàng nhập</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('nkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp ảnh</button>
-                <button type="button" onclick="triggerUpload('nkHangFile')" class="upload-btn bg-purple-500">📁 Chọn ảnh</button>
+                <button type="button" onclick="triggerUpload('nkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('nkHangFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="nkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this, 'nkHangPreview', 'hang_nhap')">
-              <input type="file" id="nkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this, 'nkHangPreview', 'hang_nhap')">
+              <input type="file" id="nkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap')">
+              <input type="file" id="nkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap')">
               <div id="nkHangPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
         </div>
         <div class="mt-3">
           <label class="text-sm font-medium mb-1 block">📝 Ghi chú</label>
-          <textarea id="nkGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú thêm về lô hàng..."></textarea>
+          <textarea id="nkGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú..."></textarea>
         </div>
       </div>
-      
       <div class="flex gap-2 pt-3 border-t">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Lưu phiếu</button>
+        <button type="button" id="nkDeleteBtn" onclick="deleteNhapKhoCurrent()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hidden">🗑️ Xóa phiếu</button>
         <button type="button" onclick="closeModal('nhapKhoModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- MODAL: Xuất kho -->
+<!-- MODAL: Xem phiếu nhập -->
+<div id="viewNhapModal" class="modal">
+  <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold text-pink-900">📥 Chi tiết phiếu nhập</h3>
+      <button onclick="closeModal('viewNhapModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
+    </div>
+    <div id="viewNhapContent"></div>
+    <div class="flex gap-2 pt-4 border-t">
+      <button onclick="printNhapKho()" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">🖨️ In phiếu nhập (PDF)</button>
+      <button onclick="closeModal('viewNhapModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Xuất kho (lập/sửa) -->
 <div id="xuatKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="xkTitle" class="text-xl font-bold text-pink-900 mb-4">📤 Lập phiếu xuất kho</h3>
@@ -306,7 +313,7 @@
       <input type="hidden" id="xkEditId">
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-sm font-medium">Khách hàng * (click để xem danh sách)</label>
+          <label class="text-sm font-medium">Khách hàng * (click để xem list)</label>
           <div class="combobox-container">
             <input type="text" id="xkKHInput" placeholder="🔍 Tìm hoặc chọn khách..." class="w-full p-2 border rounded" autocomplete="off">
             <div id="xkKHList" class="combobox-list"></div>
@@ -324,7 +331,6 @@
           </select>
         </div>
       </div>
-      
       <div class="border-t pt-3">
         <div class="flex justify-between items-center mb-2">
           <h4 class="font-bold text-pink-800">📦 Chi tiết hàng xuất</h4>
@@ -338,7 +344,6 @@
           </table>
         </div>
       </div>
-      
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh hàng xuất & Ghi chú</h4>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -346,37 +351,41 @@
             <label class="text-sm font-medium mb-2 block">📦 Hình ảnh hàng xuất</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('xkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp ảnh</button>
-                <button type="button" onclick="triggerUpload('xkHangFile')" class="upload-btn bg-purple-500">📁 Chọn ảnh</button>
+                <button type="button" onclick="triggerUpload('xkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('xkHangFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="xkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this, 'xkHangPreview', 'hang_xuat')">
-              <input type="file" id="xkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this, 'xkHangPreview', 'hang_xuat')">
+              <input type="file" id="xkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat')">
+              <input type="file" id="xkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat')">
               <div id="xkHangPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
           <div>
             <label class="text-sm font-medium mb-1 block">📝 Ghi chú</label>
-            <textarea id="xkGhiChu" rows="6" class="w-full p-2 border rounded" placeholder="Ghi chú về đơn hàng..."></textarea>
+            <textarea id="xkGhiChu" rows="6" class="w-full p-2 border rounded" placeholder="Ghi chú đơn hàng..."></textarea>
           </div>
         </div>
       </div>
-      
       <div class="flex gap-2 pt-3 border-t">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Lưu phiếu</button>
+        <button type="button" id="xkDeleteBtn" onclick="deleteXuatKhoCurrent()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hidden">🗑️ Xóa phiếu</button>
         <button type="button" onclick="closeModal('xuatKhoModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- MODAL: Xem ảnh -->
-<div id="viewImagesModal" class="modal">
+<!-- MODAL: Xem phiếu xuất -->
+<div id="viewXuatModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
-      <h3 id="viewImagesTitle" class="text-xl font-bold text-pink-900">📷 Hình ảnh</h3>
-      <button onclick="closeModal('viewImagesModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖ Đóng</button>
+      <h3 class="text-xl font-bold text-pink-900">📤 Chi tiết phiếu xuất</h3>
+      <button onclick="closeModal('viewXuatModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
     </div>
-    <div id="viewImagesContent" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+    <div id="viewXuatContent"></div>
+    <div class="flex gap-2 pt-4 border-t">
+      <button onclick="printXuatKho()" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">🖨️ In phiếu xuất (PDF)</button>
+      <button onclick="closeModal('viewXuatModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
+    </div>
   </div>
 </div>
 
@@ -398,7 +407,7 @@
   </div>
 </div>
 
-<!-- MODAL: Khách hàng -->
+<!-- MODAL: KH -->
 <div id="khModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">👥 Khách hàng</h3>
@@ -416,6 +425,11 @@
   </div>
 </div>
 
+<!-- MODAL: Xem ảnh lớn -->
+<div id="lightboxModal" class="modal" onclick="closeModal('lightboxModal')">
+  <img id="lightboxImg" class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl">
+</div>
+
 <script>
 // ============ CẤU HÌNH ============
 const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
@@ -425,36 +439,25 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const fmt = n => new Intl.NumberFormat('vi-VN').format(n||0) + 'đ';
 const fmtNum = n => new Intl.NumberFormat('vi-VN').format(n||0);
 const now = () => new Date().toISOString().split('T')[0];
-const removeDiacritics = str => (str||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
-const toUpper = str => (str||'').trim().toUpperCase();
+const removeDiacritics = s => (s||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+const toUpper = s => (s||'').trim().toUpperCase();
+const parseMoney = v => parseInt(String(v).replace(/\D/g,'')) || 0;
 
-// ============ TIỆN ÍCH TIỀN TỆ (FORMAT KHI NHẬP) ============
-function parseMoney(val) { return parseInt(String(val).replace(/\D/g, '')) || 0; }
-function formatMoneyInput(input) {
-  const raw = String(input.value).replace(/\D/g, '');
-  input.value = raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
-}
+// ============ TIỆN ÍCH TIỀN TỆ ============
 function attachMoneyInput(input, onChange) {
   input.classList.add('money-input');
-  input.addEventListener('focus', () => {
-    input.value = String(input.value).replace(/\D/g, '');
-    input.select();
-  });
+  input.addEventListener('focus', () => { input.value = String(input.value).replace(/\D/g,''); input.select(); });
   input.addEventListener('blur', () => {
-    formatMoneyInput(input);
+    const raw = String(input.value).replace(/\D/g,'');
+    input.value = raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
     if (onChange) onChange();
   });
-  input.addEventListener('input', () => {
-    // Chỉ cho phép số và dấu chấm
-    input.value = input.value.replace(/[^\d.]/g, '');
-    if (onChange) onChange();
-  });
+  input.addEventListener('input', () => { input.value = input.value.replace(/[^\d]/g,''); if (onChange) onChange(); });
 }
 
-// ============ BIẾN TOÀN CỤC CHO ẢNH ============
-let tempXeImg = null;
-let tempHangNhapImgs = [];
-let tempHangXuatImgs = [];
+// ============ BIẾN ẢNH ============
+let tempXeImg = null, tempHangNhapImgs = [], tempHangXuatImgs = [];
+let currentViewNhapId = null, currentViewXuatId = null;
 
 // ============ NAVIGATION ============
 function showTab(id, el) {
@@ -462,52 +465,39 @@ function showTab(id, el) {
   document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   el.classList.add('active');
-  const loaders = { dashboard: loadDashboard, san_pham: loadSanPham, nhap_kho: loadNhapKho, xuat_kho: loadXuatKho, ton_kho: loadTonKho, ncc: loadNCC, khach_hang: loadKH };
-  if (loaders[id]) loaders[id]();
+  ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, ton_kho:loadTonKho, ncc:loadNCC, khach_hang:loadKH})[id]?.();
 }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function openModal(id) { document.getElementById(id).classList.add('active'); }
+function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
-// ============ UPLOAD ẢNH (CÓ RETRY + DEBUG) ============
+// ============ UPLOAD ẢNH ============
 async function uploadImage(file, folder) {
-  const compressedFile = await compressImage(file, 1024);
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-  const path = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-  
-  const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, compressedFile, {
-    contentType: compressedFile.type || 'image/jpeg',
-    upsert: true
-  });
-  
+  const compressed = await compressImage(file, 1024);
+  const ext = (file.name.split('.').pop()||'jpg').toLowerCase();
+  const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
   if (error) {
-    console.error('Upload error:', error);
-    if (error.message.includes('row-level security')) {
-      throw new Error('Lỗi bảo mật: Vui lòng chạy SQL policy trong Supabase (xem hướng dẫn)');
-    }
+    if (error.message.includes('row-level security')) throw new Error('Lỗi bảo mật Storage: chạy SQL policy (xem hướng dẫn)');
     throw error;
   }
-  const { data } = sb.storage.from('anh-lan-ho-diep').getPublicUrl(path);
-  return data.publicUrl;
+  return sb.storage.from('anh-lan-ho-diep').getPublicUrl(path).data.publicUrl;
 }
 
 function compressImage(file, maxSizeKB) {
-  return new Promise((resolve) => {
-    if (file.size <= maxSizeKB * 1024) { resolve(file); return; }
+  return new Promise(resolve => {
+    if (file.size <= maxSizeKB*1024) { resolve(file); return; }
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = e => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        let width = img.width, height = img.height;
-        const maxDim = 1600;
-        if (width > height && width > maxDim) { height = (height * maxDim) / width; width = maxDim; }
-        else if (height > maxDim) { width = (width * maxDim) / height; height = maxDim; }
-        canvas.width = width; canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => {
-          resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-        }, 'image/jpeg', 0.8);
+        let w = img.width, h = img.height;
+        const max = 1600;
+        if (w > h && w > max) { h = h*max/w; w = max; } else if (h > max) { w = w*max/h; h = max; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob(b => resolve(new File([b], file.name.replace(/\.[^.]+$/,'.jpg'), {type:'image/jpeg'})), 'image/jpeg', 0.8);
       };
       img.onerror = () => resolve(file);
       img.src = e.target.result;
@@ -516,153 +506,90 @@ function compressImage(file, maxSizeKB) {
   });
 }
 
-function triggerUpload(inputId) { document.getElementById(inputId).click(); }
+function triggerUpload(id) { document.getElementById(id).click(); }
 
 async function handleSingleImage(input, previewId, type) {
-  const file = input.files[0];
-  if (!file) return;
+  const file = input.files[0]; if (!file) return;
   const preview = document.getElementById(previewId);
   preview.innerHTML = '<p class="text-sm text-gray-500 italic">⏳ Đang upload...</p>';
   try {
     const url = await uploadImage(file, type);
     if (type === 'xe') tempXeImg = url;
-    preview.innerHTML = `
-      <div class="img-thumbnail-wrapper">
-        <img src="${url}" class="img-thumbnail">
-        <button type="button" onclick="removeSingleImage('${previewId}', '${type}')" class="img-remove-btn">✖</button>
-      </div>`;
-  } catch(err) {
-    preview.innerHTML = `<p class="text-sm text-red-500">❌ ${err.message}</p>`;
-  }
+    preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" onclick="removeSingleImage('${previewId}','${type}')" class="img-remove-btn">✖</button></div>`;
+  } catch(err) { preview.innerHTML = `<p class="text-sm text-red-500">❌ ${err.message}</p>`; }
   input.value = '';
 }
 
-function removeSingleImage(previewId, type) {
-  if (type === 'xe') tempXeImg = null;
-  document.getElementById(previewId).innerHTML = '';
-}
+function removeSingleImage(previewId, type) { if (type==='xe') tempXeImg = null; document.getElementById(previewId).innerHTML = ''; }
 
 async function handleMultipleImages(input, previewId, type) {
-  const files = Array.from(input.files);
-  if (!files.length) return;
+  const files = Array.from(input.files); if (!files.length) return;
   const preview = document.getElementById(previewId);
-  const arr = type === 'hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
-  
+  const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
   for (const file of files) {
     try {
       const url = await uploadImage(file, type);
       arr.push(url);
-      const wrapper = document.createElement('div');
-      wrapper.className = 'img-thumbnail-wrapper';
-      wrapper.innerHTML = `
-        <img src="${url}" class="img-thumbnail">
-        <button type="button" class="img-remove-btn" onclick="removeMultipleImage(this, '${url}', '${type}')">✖</button>`;
-      preview.appendChild(wrapper);
-    } catch(err) {
-      console.error(err);
-      alert('Lỗi upload: ' + err.message);
-    }
+      const w = document.createElement('div');
+      w.className = 'img-thumbnail-wrapper';
+      w.innerHTML = `<img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" class="img-remove-btn" onclick="removeMultipleImage(this,'${url}','${type}')">✖</button>`;
+      preview.appendChild(w);
+    } catch(err) { alert('Lỗi upload: ' + err.message); }
   }
   input.value = '';
 }
 
 function removeMultipleImage(btn, url, type) {
-  const arr = type === 'hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
-  const idx = arr.indexOf(url);
-  if (idx > -1) arr.splice(idx, 1);
+  const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
+  const i = arr.indexOf(url); if (i>-1) arr.splice(i,1);
   btn.parentElement.remove();
 }
 
-function renderExistingImages(urls, previewId, type, isSingle = false) {
+function renderExistingImages(urls, previewId, type, isSingle) {
   const preview = document.getElementById(previewId);
   preview.innerHTML = '';
   if (isSingle) {
-    if (urls && urls.length > 0) {
-      tempXeImg = urls[0];
-      preview.innerHTML = `
-        <div class="img-thumbnail-wrapper">
-          <img src="${urls[0]}" class="img-thumbnail">
-          <button type="button" onclick="removeSingleImage('${previewId}', 'xe')" class="img-remove-btn">✖</button>
-        </div>`;
-    }
+    if (urls?.length) { tempXeImg = urls[0];
+      preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${urls[0]}" class="img-thumbnail" onclick="showLightbox('${urls[0]}')"><button type="button" onclick="removeSingleImage('${previewId}','xe')" class="img-remove-btn">✖</button></div>`; }
   } else {
-    const arr = type === 'hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
+    const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
     arr.length = 0;
-    (urls || []).forEach(url => {
-      arr.push(url);
-      const wrapper = document.createElement('div');
-      wrapper.className = 'img-thumbnail-wrapper';
-      wrapper.innerHTML = `
-        <img src="${url}" class="img-thumbnail">
-        <button type="button" class="img-remove-btn" onclick="removeMultipleImage(this, '${url}', '${type}')">✖</button>`;
-      preview.appendChild(wrapper);
+    (urls||[]).forEach(url => { arr.push(url);
+      const w = document.createElement('div');
+      w.className = 'img-thumbnail-wrapper';
+      w.innerHTML = `<img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" class="img-remove-btn" onclick="removeMultipleImage(this,'${url}','${type}')">✖</button>`;
+      preview.appendChild(w);
     });
   }
 }
 
-function viewImages(title, urls) {
-  if (!urls || urls.length === 0) { alert('Không có hình ảnh'); return; }
-  document.getElementById('viewImagesTitle').textContent = title;
-  document.getElementById('viewImagesContent').innerHTML = urls.map(url => 
-    `<img src="${url}" class="w-full h-48 object-cover rounded-lg border-2 border-pink-200">`
-  ).join('');
-  openModal('viewImagesModal');
-}
-
-// ============ SMART COMBOBOX (SỬA: HIỂN THỊ LIST KHI FOCUS) ============
+// ============ COMBOBOX ============
 let allNCC = [], allKH = [], allSP = [];
-let comboboxReady = false;
-
 async function initComboboxes() {
-  const [n, k, s] = await Promise.all([
+  const [n,k,s] = await Promise.all([
     sb.from('nha_cung_cap').select('*').order('ten'),
     sb.from('khach_hang').select('*').order('ten'),
     sb.from('san_pham').select('*')
   ]);
-  allNCC = n.data || [];
-  allKH = k.data || [];
-  allSP = s.data || [];
-  comboboxReady = true;
-  console.log('Combobox loaded:', allNCC.length, 'NCC,', allKH.length, 'KH,', allSP.length, 'SP');
+  allNCC = n.data||[]; allKH = k.data||[]; allSP = s.data||[];
 }
 
-// Render combobox - HIỂN THỊ TẤT CẢ KHI INPUT RỖNG (focus)
 function renderCombobox(inputId, listId, hiddenId, items, type) {
   const input = document.getElementById(inputId);
   const list = document.getElementById(listId);
   const val = input.value.trim();
   const nval = removeDiacritics(val);
-  
-  let matches;
-  if (nval.length === 0) {
-    // FOCUS mà chưa gõ gì → hiện tất cả
-    matches = items;
-  } else {
-    matches = items.filter(i => 
-      removeDiacritics(i.ten).includes(nval) || 
-      removeDiacritics(i.dia_chi||'').includes(nval) ||
-      removeDiacritics(i.so_dien_thoai||'').includes(nval)
-    );
-  }
-  
+  let matches = nval.length === 0 ? items : items.filter(i =>
+    removeDiacritics(i.ten).includes(nval) || removeDiacritics(i.dia_chi||'').includes(nval) || removeDiacritics(i.so_dien_thoai||'').includes(nval));
   const exact = matches.find(i => removeDiacritics(i.ten) === nval && nval.length > 0);
   let html = '';
-  
-  if (nval.length >= 2 && !exact) {
-    html += `<div class="combobox-add-new" onclick="quickAdd('${type}', '${val.replace(/'/g, "\\'")}')">➕ Thêm mới: "${toUpper(val)}"</div>`;
-  }
-  
-  if (matches.length === 0) {
-    html += '<div class="combobox-item text-gray-400">Không tìm thấy</div>';
-  } else {
-    matches.slice(0, 20).forEach(i => {
-      html += `<div class="combobox-item" onclick="selectCombobox('${inputId}','${listId}','${hiddenId}','${i.id}','${i.ten.replace(/'/g,"\\'")}','${(i.so_dien_thoai||'').replace(/'/g,"\\'")}','${(i.dia_chi||'').replace(/'/g,"\\'")}')">
-        <div class="font-bold text-gray-900">${i.ten}</div>
-        <div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi || 'Chưa có địa chỉ'} ${i.so_dien_thoai ? '• ☎ ' + i.so_dien_thoai : ''}</div>
-      </div>`;
-    });
-  }
-  
+  if (nval.length >= 2 && !exact) html += `<div class="combobox-add-new" onclick="quickAdd('${type}','${val.replace(/'/g,"\\'")}')">➕ Thêm mới: "${toUpper(val)}"</div>`;
+  if (matches.length === 0) html += '<div class="combobox-item text-gray-400">Không tìm thấy</div>';
+  else matches.slice(0,20).forEach(i => {
+    html += `<div class="combobox-item" onclick="selectCombobox('${inputId}','${listId}','${hiddenId}','${i.id}','${i.ten.replace(/'/g,"\\'")}','${(i.so_dien_thoai||'').replace(/'/g,"\\'")}','${(i.dia_chi||'').replace(/'/g,"\\'")}')">
+      <div class="font-bold text-gray-900">${i.ten}</div>
+      <div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎ '+i.so_dien_thoai:''}</div></div>`;
+  });
   list.innerHTML = html;
   list.classList.add('active');
 }
@@ -671,188 +598,121 @@ function selectCombobox(inputId, listId, hiddenId, id, ten, sdt, diachi) {
   document.getElementById(inputId).value = ten;
   document.getElementById(hiddenId).value = id;
   document.getElementById(listId).classList.remove('active');
-  if (inputId === 'xkKHInput') {
-    document.getElementById('xkSDT').value = sdt;
-    document.getElementById('xkDiaChi').value = diachi;
-  }
+  if (inputId === 'xkKHInput') { document.getElementById('xkSDT').value = sdt; document.getElementById('xkDiaChi').value = diachi; }
 }
 
 async function quickAdd(type, ten) {
-  const table = type === 'ncc' ? 'nha_cung_cap' : 'khach_hang';
-  const normalizedTen = toUpper(ten);
-  const { data, error } = await sb.from(table).insert({ ten: normalizedTen }).select().single();
+  const table = type==='ncc' ? 'nha_cung_cap' : 'khach_hang';
+  const { data, error } = await sb.from(table).insert({ ten: toUpper(ten) }).select().single();
   if (error) return alert('Lỗi: ' + error.message);
   await initComboboxes();
-  if (type === 'ncc') selectCombobox('nkNCCInput','nkNCCList','nkNCCId', data.id, data.ten, '', '');
+  if (type==='ncc') selectCombobox('nkNCCInput','nkNCCList','nkNCCId', data.id, data.ten, '', '');
   else selectCombobox('xkKHInput','xkKHList','xkKHId', data.id, data.ten, data.so_dien_thoai||'', data.dia_chi||'');
 }
 
-// Attach events cho combobox - FOCUS + INPUT + CLICK
-function attachComboboxEvents(inputId, listId, hiddenId, itemsGetter, type) {
-  const input = document.getElementById(inputId);
-  input.addEventListener('focus', () => renderCombobox(inputId, listId, hiddenId, itemsGetter(), type));
-  input.addEventListener('input', () => renderCombobox(inputId, listId, hiddenId, itemsGetter(), type));
-  input.addEventListener('click', () => renderCombobox(inputId, listId, hiddenId, itemsGetter(), type));
-}
-
 document.addEventListener('click', e => {
-  if (!e.target.closest('.combobox-container')) {
-    document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
-  }
+  if (!e.target.closest('.combobox-container')) document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
 });
 
-// ============ TỰ SINH MÃ SP ============
+// ============ MÃ SP + TÌM TÊN SP ============
 async function generateSPCode() {
   const { data } = await sb.from('san_pham').select('ma');
-  let maxNum = 0;
-  data?.forEach(r => {
-    const match = (r.ma || '').match(/^SP(\d+)$/i);
-    if (match) maxNum = Math.max(maxNum, parseInt(match[1]));
-  });
-  return 'SP' + String(maxNum + 1).padStart(4, '0');
+  let max = 0;
+  data?.forEach(r => { const m = (r.ma||'').match(/^SP(\d+)$/i); if (m) max = Math.max(max, +m[1]); });
+  return 'SP' + String(max+1).padStart(4,'0');
 }
 
-// ============ TÌM TÊN SP THÔNG MINH ============
 function renderSPTenCombobox() {
-  const input = document.getElementById('spTen');
-  const list = document.getElementById('spTenList');
-  const warning = document.getElementById('spTenWarning');
-  const val = input.value.trim();
-  const nval = removeDiacritics(val);
-  if (nval.length < 1) { list.classList.remove('active'); warning.classList.add('hidden'); return; }
-  const upperVal = val.toUpperCase();
-  const editId = document.getElementById('spId').value;
-  const isDuplicate = allSP.some(sp => sp.ten.toUpperCase() === upperVal && sp.id !== editId);
-  if (isDuplicate) { warning.classList.remove('hidden'); input.classList.add('warning-duplicate'); }
-  else { warning.classList.add('hidden'); input.classList.remove('warning-duplicate'); }
+  const input = document.getElementById('spTen'), list = document.getElementById('spTenList'), warning = document.getElementById('spTenWarning');
+  const val = input.value.trim(), nval = removeDiacritics(val);
+  if (!nval) { list.classList.remove('active'); warning.classList.add('hidden'); return; }
+  const editId = spId.value;
+  const dup = allSP.some(sp => sp.ten.toUpperCase() === val.toUpperCase() && sp.id !== editId);
+  warning.classList.toggle('hidden', !dup);
+  input.classList.toggle('warning-duplicate', dup);
   const matches = allSP.filter(sp => removeDiacritics(sp.ten).includes(nval));
   let html = '';
-  matches.slice(0, 8).forEach(sp => {
-    html += `<div class="combobox-item" onclick="selectSPTen('${sp.ten.replace(/'/g,"\\'")}', ${sp.so_voi||1}, '${sp.phan_loai||'Trung'}')">
-      <div class="font-bold">${sp.ten}</div>
-      <div class="text-xs text-gray-400 mt-0.5">🌿 ${sp.so_voi||1} vòi | ${sp.phan_loai||'-'}</div>
-    </div>`;
-  });
+  matches.slice(0,8).forEach(sp => html += `<div class="combobox-item" onclick="selectSPTen('${sp.ten.replace(/'/g,"\\'")}',${sp.so_voi||1},'${sp.phan_loai||'Trung'}')">
+    <div class="font-bold">${sp.ten}</div><div class="text-xs text-gray-400">🌿 ${sp.so_voi||1} vòi | ${sp.phan_loai||'-'}</div></div>`);
   if (!html) html = '<div class="combobox-item text-gray-400">✨ Tên mới - sẽ tạo SP mới</div>';
-  list.innerHTML = html;
-  list.classList.add('active');
+  list.innerHTML = html; list.classList.add('active');
 }
 
 function selectSPTen(ten, soVoi, phanLoai) {
-  document.getElementById('spTen').value = ten;
-  document.getElementById('spSoVoi').value = soVoi;
-  document.getElementById('spPhanLoai').value = phanLoai;
-  document.getElementById('spTenList').classList.remove('active');
-  document.getElementById('spTenWarning').classList.add('hidden');
-  document.getElementById('spTen').classList.remove('warning-duplicate');
+  spTen.value = ten; spSoVoi.value = soVoi; spPhanLoai.value = phanLoai;
+  spTenList.classList.remove('active'); spTenWarning.classList.add('hidden'); spTen.classList.remove('warning-duplicate');
 }
-
-document.getElementById('spTen').addEventListener('input', renderSPTenCombobox);
-document.getElementById('spTen').addEventListener('focus', renderSPTenCombobox);
-document.getElementById('spTen').addEventListener('blur', () => setTimeout(() => document.getElementById('spTenList').classList.remove('active'), 200));
+spTen.addEventListener('input', renderSPTenCombobox);
+spTen.addEventListener('focus', renderSPTenCombobox);
+spTen.addEventListener('blur', () => setTimeout(() => spTenList.classList.remove('active'), 200));
 
 // ============ TỔNG QUAN ============
 async function loadDashboard() {
   const { data: inv } = await sb.from('view_ton_theo_san_pham').select('*');
-  document.getElementById('statProducts').textContent = inv?.length || 0;
-  document.getElementById('statStock').textContent = inv?.reduce((s,r) => s + (r.so_luong_ton||0), 0) || 0;
-  const low = inv?.filter(r => r.trang_thai_ton === 'sap_het') || [];
-  document.getElementById('statLow').textContent = low.length;
+  statProducts.textContent = inv?.length||0;
+  statStock.textContent = inv?.reduce((s,r)=>s+(r.so_luong_ton||0),0)||0;
+  statLow.textContent = (inv?.filter(r=>r.trang_thai_ton==='sap_het')||[]).length;
   const month = new Date().toISOString().slice(0,7);
   const { data: outs } = await sb.from('phieu_xuat').select('tong_tien').gte('ngay_xuat', month+'-01');
-  document.getElementById('statRevenue').textContent = fmt(outs?.reduce((s,r) => s + (r.tong_tien||0), 0) || 0);
+  statRevenue.textContent = fmt(outs?.reduce((s,r)=>s+(r.tong_tien||0),0)||0);
   loadDashboardTable();
 }
 
 async function loadDashboardTable() {
-  const q = document.getElementById('searchDashboard')?.value || '';
+  const q = searchDashboard.value || '';
   const { data } = await sb.from('view_ton_kho').select('*');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq));
-  }
-  // SẮP XẾP TỒN GIẢM DẦN
-  filtered.sort((a, b) => (b.so_luong_ton || 0) - (a.so_luong_ton || 0));
-  
-  document.getElementById('dashboardTable').innerHTML = filtered.map(r => `
-    <tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
-      <td class="text-pink-700 font-medium">${r.ten_ncc}</td>
-      <td class="text-center">${r.so_voi||1} vòi</td>
-      <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
-      <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+  let f = data||[];
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq)); }
+  f.sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
+  dashboardTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
+    <td class="text-pink-700 font-medium">${r.ten_ncc}</td><td class="text-center">${r.so_voi||1} vòi</td>
+    <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
+    <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
 }
 
 // ============ SẢN PHẨM ============
 async function loadSanPham() {
-  const q = document.getElementById('searchSanPham')?.value || '';
+  const q = searchSanPham.value || '';
   const { data } = await sb.from('view_ton_theo_san_pham').select('*');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq));
-  }
-  // SẮP XẾP TỒN GIẢM DẦN
-  filtered.sort((a, b) => (b.so_luong_ton || 0) - (a.so_luong_ton || 0));
-  
-  document.getElementById('sanPhamTable').innerHTML = filtered.map(r => `
-    <tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
-      <td class="text-center">${r.so_voi||1} vòi</td>
-      <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
-      <td class="font-bold text-lg ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-      <td class="space-x-1">
-        <button onclick="viewSanPhamDetail('${r.id}')" class="btn-action bg-blue-100 text-blue-700">👁️ NCC</button>
-        <button onclick="editSanPham('${r.id}')" class="btn-action bg-yellow-100 text-yellow-700">✏️</button>
-      </td>
-    </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có sản phẩm</td></tr>';
+  let f = data||[];
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq)); }
+  f.sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
+  sanPhamTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
+    <td class="text-center">${r.so_voi||1} vòi</td><td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
+    <td class="font-bold text-lg ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
+    <td class="space-x-1"><button onclick="viewSanPhamDetail('${r.id}')" class="btn-action bg-blue-100 text-blue-700">👁️ NCC</button>
+    <button onclick="editSanPham('${r.id}')" class="btn-action bg-yellow-100 text-yellow-700">✏️</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có sản phẩm</td></tr>';
 }
 
 async function viewSanPhamDetail(spId) {
   const { data: sp } = await sb.from('san_pham').select('*').eq('id', spId).single();
-  const { data: spnList } = await sb.from('view_ton_kho').select('*').eq('san_pham_id', spId);
-  let msg = `📋 CHI TIẾT TỒN KHO THEO NCC\n\nMã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 TỒN THEO NHÀ CUNG CẤP:\n`;
-  if (spnList && spnList.length > 0) {
-    spnList.forEach(r => msg += `• ${r.ten_ncc}: ${r.so_luong_ton} chậu\n`);
-    const total = spnList.reduce((s,r) => s + r.so_luong_ton, 0);
-    msg += `\n💎 TỔNG CỘNG: ${total} chậu`;
-  } else msg += '(Chưa có dữ liệu)';
+  const { data: list } = await sb.from('view_ton_kho').select('*').eq('san_pham_id', spId);
+  let msg = `Mã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 TỒN THEO NCC:\n`;
+  if (list?.length) { list.forEach(r => msg += `• ${r.ten_ncc}: ${r.so_luong_ton} chậu\n`); msg += `\n💎 TỔNG: ${list.reduce((s,r)=>s+r.so_luong_ton,0)} chậu`; }
+  else msg += '(Chưa có)';
   alert(msg);
 }
 
 async function openSanPhamModal() {
-  document.getElementById('sanPhamForm').reset();
-  document.getElementById('spId').value = '';
-  document.getElementById('spMa').value = await generateSPCode();
-  document.getElementById('spModalTitle').textContent = '🌺 Thêm sản phẩm mới';
-  document.getElementById('spTenWarning').classList.add('hidden');
+  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
+  spModalTitle.textContent = '🌺 Thêm sản phẩm'; spTenWarning.classList.add('hidden');
   openModal('sanPhamModal');
 }
-
 async function editSanPham(id) {
   const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
   if (!data) return;
-  document.getElementById('spId').value = id;
-  document.getElementById('spMa').value = data.ma;
-  document.getElementById('spTen').value = data.ten;
-  document.getElementById('spDVT').value = data.don_vi_tinh;
-  document.getElementById('spSoVoi').value = data.so_voi || 1;
-  document.getElementById('spPhanLoai').value = data.phan_loai || 'Trung';
-  document.getElementById('spTonToiThieu').value = data.ton_toi_thieu;
-  document.getElementById('spModalTitle').textContent = '✏️ Sửa sản phẩm';
-  openModal('sanPhamModal');
+  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
+  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
+  spModalTitle.textContent = '✏️ Sửa sản phẩm'; openModal('sanPhamModal');
 }
-
-document.getElementById('sanPhamForm').onsubmit = async e => {
+sanPhamForm.onsubmit = async e => {
   e.preventDefault();
-  const upperTen = toUpper(spTen.value);
-  const editId = spId.value;
-  if (allSP.some(sp => sp.ten.toUpperCase() === upperTen && sp.id !== editId)) {
-    alert('❌ Tên sản phẩm đã tồn tại!');
-    spTen.focus(); return;
-  }
+  const upperTen = toUpper(spTen.value), editId = spId.value;
+  if (allSP.some(sp => sp.ten.toUpperCase() === upperTen && sp.id !== editId)) { alert('❌ Tên đã tồn tại!'); spTen.focus(); return; }
   const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: +spSoVoi.value, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
   const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
   if (error) return alert('Lỗi: ' + error.message);
@@ -861,18 +721,14 @@ document.getElementById('sanPhamForm').onsubmit = async e => {
 
 // ============ NHẬP KHO ============
 async function openNhapKhoModal(editId = null) {
-  await initComboboxes(); // ĐẢM BẢO DATA LOAD XONG
+  await initComboboxes();
   nhapKhoForm.reset();
-  document.getElementById('nkChiTiet').innerHTML = '';
-  document.getElementById('nkTongTien').textContent = '0đ';
-  document.getElementById('nkNgay').value = now();
-  document.getElementById('nkNCCId').value = '';
-  document.getElementById('nkNCCInput').value = '';
-  document.getElementById('nkEditId').value = editId || '';
-  document.getElementById('nkTitle').textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
-  tempXeImg = null; tempHangNhapImgs = [];
-  document.getElementById('nkXePreview').innerHTML = '';
-  document.getElementById('nkHangPreview').innerHTML = '';
+  nkChiTiet.innerHTML=''; nkTongTien.textContent='0đ'; nkNgay.value=now();
+  nkNCCId.value=''; nkNCCInput.value=''; nkEditId.value=editId||'';
+  nkTitle.textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
+  nkDeleteBtn.classList.toggle('hidden', !editId);
+  tempXeImg=null; tempHangNhapImgs=[];
+  nkXePreview.innerHTML=''; nkHangPreview.innerHTML='';
   addNhapKhoRow();
   openModal('nhapKhoModal');
   if (editId) loadNhapKhoToEdit(editId);
@@ -880,153 +736,131 @@ async function openNhapKhoModal(editId = null) {
 
 async function loadNhapKhoToEdit(id) {
   const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten)').eq('id', id).single();
-  const { data: items } = await sb.from('chi_tiet_nhap').select('*, san_pham(ma, ten, so_voi)').eq('phieu_nhap_id', id);
-  document.getElementById('nkNCCInput').value = pn.nha_cung_cap?.ten || '';
-  document.getElementById('nkNCCId').value = pn.ncc_id;
-  document.getElementById('nkNgay').value = pn.ngay_nhap;
-  document.getElementById('nkGhiChu').value = pn.ghi_chu || '';
-  document.getElementById('nkChiTiet').innerHTML = '';
+  const { data: items } = await sb.from('chi_tiet_nhap').select('*, san_pham(ten)').eq('phieu_nhap_id', id);
+  nkNCCInput.value = pn.nha_cung_cap?.ten||''; nkNCCId.value = pn.ncc_id;
+  nkNgay.value = pn.ngay_nhap; nkGhiChu.value = pn.ghi_chu||'';
+  nkChiTiet.innerHTML='';
   for (const it of items) await addNhapKhoRow(it.san_pham_id, it.so_luong, it.don_gia);
   calcNhapKho();
-  // Load ảnh xe cũ (nếu có) - từ bảng xe_nhap_hang qua xe_id hoặc lưu trực tiếp
   if (pn.hinh_anh_xe) renderExistingImages([pn.hinh_anh_xe], 'nkXePreview', 'xe', true);
   if (pn.hinh_anh_hang) renderExistingImages(pn.hinh_anh_hang, 'nkHangPreview', 'hang_nhap', false);
 }
 
-async function addNhapKhoRow(preSP = null, preSL = 1, preDG = 0) {
+async function addNhapKhoRow(preSP=null, preSL=1, preDG=0) {
   const { data: products } = await sb.from('san_pham').select('*');
   const tr = document.createElement('tr');
-  tr.className = 'border-b';
+  tr.className='border-b';
   tr.innerHTML = `
-    <td class="p-1"><select class="nk-sp w-full p-1 border rounded">
-      <option value="">-- Chọn --</option>
-      ${products?.map(p => `<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('')}
-    </select></td>
+    <td class="p-1"><select class="nk-sp w-full p-1 border rounded"><option value="">-- Chọn --</option>
+      ${products?.map(p=>`<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('')}</select></td>
     <td><input type="number" class="nk-sl w-20 p-1 border rounded" value="${preSL}" min="1"></td>
-    <td><input type="text" class="nk-dg w-32 p-1 border rounded" value="${preDG ? fmtNum(preDG) : ''}" placeholder="0"></td>
+    <td><input type="text" class="nk-dg w-32 p-1 border rounded" value="${preDG?fmtNum(preDG):''}" placeholder="0"></td>
     <td class="nk-tt p-1 font-medium">0đ</td>
     <td><button type="button" onclick="this.closest('tr').remove();calcNhapKho()" class="text-red-500 font-bold">✖</button></td>`;
-  document.getElementById('nkChiTiet').appendChild(tr);
+  nkChiTiet.appendChild(tr);
   if (preSP) tr.querySelector('.nk-sp').value = preSP;
-  
-  const slInput = tr.querySelector('.nk-sl');
-  const dgInput = tr.querySelector('.nk-dg');
-  
+  const slInput = tr.querySelector('.nk-sl'), dgInput = tr.querySelector('.nk-dg');
   slInput.addEventListener('input', calcNhapKho);
   attachMoneyInput(dgInput, calcNhapKho);
   tr.querySelector('.nk-sp').addEventListener('change', () => {
-    // Tự điền giá từ san_pham_ncc nếu đã có NCC
-    const spId = tr.querySelector('.nk-sp').value;
-    const nccId = document.getElementById('nkNCCId').value;
-    if (spId && nccId && !dgInput.value) {
-      sb.from('san_pham_ncc').select('gia_nhap_cuoi').eq('san_pham_id', spId).eq('ncc_id', nccId).maybeSingle().then(({data}) => {
-        if (data && data.gia_nhap_cuoi > 0) {
-          dgInput.value = fmtNum(data.gia_nhap_cuoi);
-          calcNhapKho();
-        }
-      });
-    }
+    const spId = tr.querySelector('.nk-sp').value, nccId = nkNCCId.value;
+    if (spId && nccId && !dgInput.value) sb.from('san_pham_ncc').select('gia_nhap_cuoi').eq('san_pham_id', spId).eq('ncc_id', nccId).maybeSingle().then(({data}) => {
+      if (data?.gia_nhap_cuoi > 0) { dgInput.value = fmtNum(data.gia_nhap_cuoi); calcNhapKho(); }
+    });
   });
-  
   calcNhapKho();
 }
 
 function calcNhapKho() {
   let total = 0;
   document.querySelectorAll('#nkChiTiet tr').forEach(tr => {
-    const q = +tr.querySelector('.nk-sl').value || 0;
-    const p = parseMoney(tr.querySelector('.nk-dg').value);
-    tr.querySelector('.nk-tt').textContent = fmt(q * p);
-    total += (q * p);
+    const q = +tr.querySelector('.nk-sl').value||0, p = parseMoney(tr.querySelector('.nk-dg').value);
+    tr.querySelector('.nk-tt').textContent = fmt(q*p); total += q*p;
   });
-  document.getElementById('nkTongTien').textContent = fmt(total);
+  nkTongTien.textContent = fmt(total);
 }
 
-document.getElementById('nhapKhoForm').onsubmit = async e => {
+nhapKhoForm.onsubmit = async e => {
   e.preventDefault();
-  const nccId = document.getElementById('nkNCCId').value;
+  const nccId = nkNCCId.value;
   if (!nccId) return alert('Vui lòng chọn Nhà cung cấp!');
   const items = Array.from(document.querySelectorAll('#nkChiTiet tr')).map(tr => ({
-    san_pham_id: tr.querySelector('.nk-sp').value,
-    so_luong: +tr.querySelector('.nk-sl').value,
-    don_gia: parseMoney(tr.querySelector('.nk-dg').value)
+    san_pham_id: tr.querySelector('.nk-sp').value, so_luong: +tr.querySelector('.nk-sl').value, don_gia: parseMoney(tr.querySelector('.nk-dg').value)
   })).filter(i => i.san_pham_id && i.so_luong > 0);
   if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
-
-  const total = items.reduce((s,i) => s + i.so_luong*i.don_gia, 0);
-  const editId = document.getElementById('nkEditId').value;
-  const ghiChu = document.getElementById('nkGhiChu').value;
-  const hinhAnhXe = tempXeImg;
-  const hinhAnhHang = tempHangNhapImgs.length > 0 ? tempHangNhapImgs : null;
-
+  const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
+  const editId = nkEditId.value;
+  const payload = { ncc_id: nccId, ngay_nhap: nkNgay.value, tong_tien: total, ghi_chu: nkGhiChu.value, hinh_anh_xe: tempXeImg, hinh_anh_hang: tempHangNhapImgs.length ? tempHangNhapImgs : null };
+  let pnId = editId;
   if (editId) {
     await sb.from('chi_tiet_nhap').delete().eq('phieu_nhap_id', editId);
-    const { error } = await sb.from('phieu_nhap').update({
-      ncc_id: nccId, ngay_nhap: nkNgay.value, tong_tien: total,
-      ghi_chu: ghiChu, hinh_anh_xe: hinhAnhXe, hinh_anh_hang: hinhAnhHang
-    }).eq('id', editId);
+    const { error } = await sb.from('phieu_nhap').update(payload).eq('id', editId);
     if (error) return alert(error.message);
-    const { error: e2 } = await sb.from('chi_tiet_nhap').insert(items.map(i => ({...i, phieu_nhap_id: editId})));
-    if (e2) return alert(e2.message);
   } else {
-    const maPhieu = 'PN' + Date.now().toString().slice(-8);
-    const { data: pn, error } = await sb.from('phieu_nhap').insert({
-      ma_phieu: maPhieu, ncc_id: nccId, ngay_nhap: nkNgay.value, tong_tien: total,
-      ghi_chu: ghiChu, hinh_anh_xe: hinhAnhXe, hinh_anh_hang: hinhAnhHang
-    }).select().single();
+    const { data: pn, error } = await sb.from('phieu_nhap').insert({ ma_phieu: 'PN'+Date.now().toString().slice(-8), ...payload }).select().single();
     if (error) return alert(error.message);
-    const { error: e2 } = await sb.from('chi_tiet_nhap').insert(items.map(i => ({...i, phieu_nhap_id: pn.id})));
-    if (e2) return alert(e2.message);
+    pnId = pn.id;
   }
-
+  const { error: e2 } = await sb.from('chi_tiet_nhap').insert(items.map(i=>({...i, phieu_nhap_id: pnId})));
+  if (e2) return alert(e2.message);
   for (const it of items) {
-    const { data: existing } = await sb.from('san_pham_ncc').select('*').eq('san_pham_id', it.san_pham_id).eq('ncc_id', nccId).maybeSingle();
-    if (existing) await sb.from('san_pham_ncc').update({ gia_nhap_cuoi: it.don_gia }).eq('id', existing.id);
+    const { data: ex } = await sb.from('san_pham_ncc').select('*').eq('san_pham_id', it.san_pham_id).eq('ncc_id', nccId).maybeSingle();
+    if (ex) await sb.from('san_pham_ncc').update({ gia_nhap_cuoi: it.don_gia }).eq('id', ex.id);
     else await sb.from('san_pham_ncc').insert({ san_pham_id: it.san_pham_id, ncc_id: nccId, gia_nhap_cuoi: it.don_gia, gia_ban: 0 });
   }
-
-  alert('✅ Đã lưu phiếu');
-  closeModal('nhapKhoModal'); loadNhapKho();
+  alert('✅ Đã lưu phiếu'); closeModal('nhapKhoModal'); loadNhapKho();
 };
 
-async function loadNhapKho() {
-  const { data } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten)').order('ngay_nhap', { ascending: false });
-  document.getElementById('nhapKhoTable').innerHTML = data?.map(r => {
-    const allImgs = [...(r.hinh_anh_xe ? [r.hinh_anh_xe] : []), ...(r.hinh_anh_hang || [])];
-    return `<tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_nhap}</td>
-      <td class="font-semibold">${r.nha_cung_cap?.ten||'-'}</td>
-      <td class="font-bold text-pink-700">${fmt(r.tong_tien)}</td>
-      <td>${allImgs.length > 0 ? `<button onclick="viewImages('Hình ảnh ${r.ma_phieu}', ${JSON.stringify(allImgs).replace(/"/g, '&quot;')})" class="btn-action bg-purple-100 text-purple-700">📷 ${allImgs.length} ảnh</button>` : '<span class="text-gray-400">-</span>'}</td>
-      <td class="space-x-1">
-        <button onclick="openNhapKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-        <button onclick="deleteNhapKho('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
-      </td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có phiếu nhập</td></tr>';
-}
-
-async function deleteNhapKho(id) {
+async function deleteNhapKhoCurrent() {
+  const id = nkEditId.value;
+  if (!id) return;
   if (!confirm('Xóa phiếu nhập này?')) return;
   await sb.from('phieu_nhap').delete().eq('id', id);
-  loadNhapKho();
+  closeModal('nhapKhoModal'); loadNhapKho();
+}
+
+async function loadNhapKho() {
+  const { data } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten)').order('ngay_nhap',{ascending:false});
+  nhapKhoTable.innerHTML = data?.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_nhap}</td>
+    <td class="font-semibold">${r.nha_cung_cap?.ten||'-'}</td>
+    <td class="font-bold text-pink-700">${fmt(r.tong_tien)}</td>
+    <td class="text-center space-x-1">
+      <button onclick="viewNhapKho('${r.id}')" class="btn-action bg-purple-100 text-purple-700">👁️ Xem</button>
+      <button onclick="openNhapKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
+    </td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Chưa có phiếu nhập</td></tr>';
+}
+
+async function viewNhapKho(id) {
+  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(*), chi_tiet_nhap(*, san_pham(ten, so_voi, phan_loai))').eq('id', id).single();
+  currentViewNhapId = id;
+  const allImgs = [...(pn.hinh_anh_xe?[pn.hinh_anh_xe]:[]), ...(pn.hinh_anh_hang||[])];
+  viewNhapContent.innerHTML = `
+    <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+      <div><b>Mã phiếu:</b> ${pn.ma_phieu}</div><div><b>Ngày:</b> ${pn.ngay_nhap}</div>
+      <div><b>NCC:</b> ${pn.nha_cung_cap?.ten||'-'}</div><div><b>SĐT:</b> ${pn.nha_cung_cap?.so_dien_thoai||'-'}</div>
+      <div class="col-span-2"><b>Địa chỉ:</b> ${pn.nha_cung_cap?.dia_chi||'-'}</div>
+      <div class="col-span-2"><b>Ghi chú:</b> ${pn.ghi_chu||'-'}</div>
+    </div>
+    <table class="w-full text-sm mb-3">
+      <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2">Vòi</th><th class="p-2 text-right">SL</th><th class="p-2 text-right">Đơn giá</th><th class="p-2 text-right">Thành tiền</th></tr></thead>
+      <tbody>${pn.chi_tiet_nhap.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="text-center">${i.san_pham?.so_voi||1}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(pn.tong_tien)}</td></tr></tfoot>
+    </table>
+    ${allImgs.length ? `<div class="grid grid-cols-3 gap-2">${allImgs.map(u=>`<img src="${u}" class="view-img" onclick="showLightbox('${u}')">`).join('')}</div>` : '<p class="text-gray-400 text-sm">Không có hình ảnh</p>'}`;
+  openModal('viewNhapModal');
 }
 
 // ============ XUẤT KHO ============
 async function openXuatKhoModal(editId = null) {
   await initComboboxes();
   xuatKhoForm.reset();
-  document.getElementById('xkChiTiet').innerHTML = '';
-  document.getElementById('xkTongTien').textContent = '0đ';
-  document.getElementById('xkNgay').value = now();
-  document.getElementById('xkKHId').value = '';
-  document.getElementById('xkKHInput').value = '';
-  document.getElementById('xkSDT').value = '';
-  document.getElementById('xkDiaChi').value = '';
-  document.getElementById('xkEditId').value = editId || '';
-  document.getElementById('xkTitle').textContent = editId ? '✏️ Sửa phiếu xuất' : '📤 Lập phiếu xuất';
-  tempHangXuatImgs = [];
-  document.getElementById('xkHangPreview').innerHTML = '';
+  xkChiTiet.innerHTML=''; xkTongTien.textContent='0đ'; xkNgay.value=now();
+  xkKHId.value=''; xkKHInput.value=''; xkSDT.value=''; xkDiaChi.value='';
+  xkEditId.value = editId||'';
+  xkTitle.textContent = editId ? '✏️ Sửa phiếu xuất' : '📤 Lập phiếu xuất';
+  xkDeleteBtn.classList.toggle('hidden', !editId);
+  tempHangXuatImgs=[]; xkHangPreview.innerHTML='';
   addXuatKhoRow();
   openModal('xuatKhoModal');
   if (editId) loadXuatKhoToEdit(editId);
@@ -1034,287 +868,254 @@ async function openXuatKhoModal(editId = null) {
 
 async function loadXuatKhoToEdit(id) {
   const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*)').eq('id', id).single();
-  const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ma, ten)').eq('phieu_xuat_id', id);
-  document.getElementById('xkKHInput').value = px.khach_hang?.ten || '';
-  document.getElementById('xkKHId').value = px.khach_hang_id;
-  document.getElementById('xkSDT').value = px.khach_hang?.so_dien_thoai || '';
-  document.getElementById('xkDiaChi').value = px.khach_hang?.dia_chi || '';
-  document.getElementById('xkNgay').value = px.ngay_xuat;
-  document.getElementById('xkThanhToan').value = px.trang_thai_thanh_toan;
-  document.getElementById('xkGhiChu').value = px.ghi_chu || '';
-  document.getElementById('xkChiTiet').innerHTML = '';
+  const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ten)').eq('phieu_xuat_id', id);
+  xkKHInput.value = px.khach_hang?.ten||''; xkKHId.value = px.khach_hang_id;
+  xkSDT.value = px.khach_hang?.so_dien_thoai||''; xkDiaChi.value = px.khach_hang?.dia_chi||'';
+  xkNgay.value = px.ngay_xuat; xkThanhToan.value = px.trang_thai_thanh_toan; xkGhiChu.value = px.ghi_chu||'';
+  xkChiTiet.innerHTML='';
   for (const it of items) await addXuatKhoRow(it.san_pham_id, it.ncc_id, it.so_luong, it.don_gia);
-  await calcXuatKho();
+  calcXuatKho();
   if (px.hinh_anh_hang) renderExistingImages(px.hinh_anh_hang, 'xkHangPreview', 'hang_xuat', false);
 }
 
-async function addXuatKhoRow(preSP = null, preNCC = null, preSL = 1, preDG = 0) {
+async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
   const { data: inv } = await sb.from('view_ton_kho').select('*');
-  const tr = document.createElement('tr');
-  tr.className = 'border-b';
+  const tr = document.createElement('tr'); tr.className='border-b';
   const spMap = {};
-  inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id: r.san_pham_id, ten: r.ten, ma: r.ma, so_voi: r.so_voi }; });
+  inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
   const spList = Object.values(spMap);
   tr.innerHTML = `
-    <td class="p-1"><select class="xk-sp w-full p-1 border rounded">
-      <option value="">-- Chọn SP --</option>
-      ${spList.map(p => `<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('')}
-    </select></td>
+    <td class="p-1"><select class="xk-sp w-full p-1 border rounded"><option value="">-- Chọn SP --</option>
+      ${spList.map(p=>`<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('')}</select></td>
     <td class="p-1"><select class="xk-ncc w-full p-1 border rounded"><option value="">-- Chọn NCC --</option></select></td>
     <td class="xk-ton text-center font-bold text-gray-600">0</td>
     <td><input type="number" class="xk-sl w-16 p-1 border rounded" value="${preSL}" min="1"></td>
-    <td><input type="text" class="xk-dg w-28 p-1 border rounded" value="${preDG ? fmtNum(preDG) : ''}" placeholder="0"></td>
+    <td><input type="text" class="xk-dg w-28 p-1 border rounded" value="${preDG?fmtNum(preDG):''}" placeholder="0"></td>
     <td class="xk-tt p-1 font-medium">0đ</td>
     <td><button type="button" onclick="this.closest('tr').remove();calcXuatKho()" class="text-red-500 font-bold">✖</button></td>`;
-  document.getElementById('xkChiTiet').appendChild(tr);
-  const spSel = tr.querySelector('.xk-sp');
-  const nccSel = tr.querySelector('.xk-ncc');
-  const slInput = tr.querySelector('.xk-sl');
-  const dgInput = tr.querySelector('.xk-dg');
-  
+  xkChiTiet.appendChild(tr);
+  const spSel = tr.querySelector('.xk-sp'), nccSel = tr.querySelector('.xk-ncc');
   spSel.onchange = () => updateNCCOptions(tr, inv);
-  nccSel.onchange = () => updateTonAndPrice(tr, inv);
-  slInput.addEventListener('input', () => calcXuatKho());
-  attachMoneyInput(dgInput, () => calcXuatKho());
-  
-  if (preSP) {
-    spSel.value = preSP;
-    await updateNCCOptions(tr, inv);
-    if (preNCC) { nccSel.value = preNCC; updateTonAndPrice(tr, inv); }
-  }
+  nccSel.onchange = () => updateTonAndPrice(tr);
+  tr.querySelector('.xk-sl').addEventListener('input', calcXuatKho);
+  attachMoneyInput(tr.querySelector('.xk-dg'), calcXuatKho);
+  if (preSP) { spSel.value = preSP; updateNCCOptions(tr, inv); if (preNCC) { nccSel.value = preNCC; updateTonAndPrice(tr); } }
 }
 
 function updateNCCOptions(tr, inv) {
   const spId = tr.querySelector('.xk-sp').value;
   const nccSel = tr.querySelector('.xk-ncc');
-  const nccs = inv?.filter(r => r.san_pham_id === spId && r.so_luong_ton > 0) || [];
+  const nccs = (inv||[]).filter(r => r.san_pham_id === spId && r.so_luong_ton > 0);
   nccSel.innerHTML = '<option value="">-- Chọn NCC --</option>' + nccs.map(r => `<option value="${r.ncc_id}" data-ton="${r.so_luong_ton}" data-gia="${r.gia_ban}">${r.ten_ncc} (Tồn: ${r.so_luong_ton})</option>`).join('');
   tr.querySelector('.xk-ton').textContent = '0';
   calcXuatKho();
 }
 
-function updateTonAndPrice(tr, inv) {
-  const nccSel = tr.querySelector('.xk-ncc');
-  const opt = nccSel.options[nccSel.selectedIndex];
-  const ton = opt?.dataset?.ton || 0;
-  const gia = opt?.dataset?.gia || 0;
-  tr.querySelector('.xk-ton').textContent = ton;
-  const dgInput = tr.querySelector('.xk-dg');
-  if (!dgInput.value && gia > 0) dgInput.value = fmtNum(gia);
+function updateTonAndPrice(tr) {
+  const opt = tr.querySelector('.xk-ncc').options[tr.querySelector('.xk-ncc').selectedIndex];
+  tr.querySelector('.xk-ton').textContent = opt?.dataset?.ton || 0;
+  const dg = tr.querySelector('.xk-dg');
+  if (!dg.value && +opt?.dataset?.gia > 0) dg.value = fmtNum(opt.dataset.gia);
   calcXuatKho();
 }
 
-async function calcXuatKho() {
+function calcXuatKho() {
   let total = 0;
   document.querySelectorAll('#xkChiTiet tr').forEach(tr => {
-    const q = +tr.querySelector('.xk-sl').value || 0;
-    const p = parseMoney(tr.querySelector('.xk-dg').value);
-    const ton = +tr.querySelector('.xk-ton').textContent || 0;
-    const slInput = tr.querySelector('.xk-sl');
-    if (q > ton && ton > 0) slInput.classList.add('bg-red-100', 'border-red-400');
-    else slInput.classList.remove('bg-red-100', 'border-red-400');
-    tr.querySelector('.xk-tt').textContent = fmt(q * p);
-    total += (q * p);
+    const q = +tr.querySelector('.xk-sl').value||0, p = parseMoney(tr.querySelector('.xk-dg').value), ton = +tr.querySelector('.xk-ton').textContent||0;
+    const sl = tr.querySelector('.xk-sl');
+    sl.classList.toggle('bg-red-100', q > ton && ton > 0);
+    tr.querySelector('.xk-tt').textContent = fmt(q*p); total += q*p;
   });
-  document.getElementById('xkTongTien').textContent = fmt(total);
+  xkTongTien.textContent = fmt(total);
 }
 
-document.getElementById('xuatKhoForm').onsubmit = async e => {
+xuatKhoForm.onsubmit = async e => {
   e.preventDefault();
-  const khId = document.getElementById('xkKHId').value;
+  const khId = xkKHId.value;
   if (!khId) return alert('Vui lòng chọn Khách hàng!');
   const items = Array.from(document.querySelectorAll('#xkChiTiet tr')).map(tr => ({
-    san_pham_id: tr.querySelector('.xk-sp').value,
-    ncc_id: tr.querySelector('.xk-ncc').value,
-    so_luong: +tr.querySelector('.xk-sl').value,
-    don_gia: parseMoney(tr.querySelector('.xk-dg').value)
+    san_pham_id: tr.querySelector('.xk-sp').value, ncc_id: tr.querySelector('.xk-ncc').value,
+    so_luong: +tr.querySelector('.xk-sl').value, don_gia: parseMoney(tr.querySelector('.xk-dg').value)
   })).filter(i => i.san_pham_id && i.ncc_id && i.so_luong > 0);
   if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
   for (const it of items) {
     const { data: ton } = await sb.from('view_ton_kho').select('so_luong_ton').eq('san_pham_id', it.san_pham_id).eq('ncc_id', it.ncc_id).maybeSingle();
-    const tonValue = ton?.so_luong_ton || 0;
-    if (it.so_luong > tonValue) {
+    if (it.so_luong > (ton?.so_luong_ton||0)) {
       const { data: sp } = await sb.from('san_pham').select('ten').eq('id', it.san_pham_id).single();
       const { data: ncc } = await sb.from('nha_cung_cap').select('ten').eq('id', it.ncc_id).single();
-      return alert(`❌ Vượt tồn!\n\nSP: ${sp.ten}\nNCC: ${ncc.ten}\nTồn: ${tonValue}`);
+      return alert(`❌ Vượt tồn!\nSP: ${sp.ten}\nNCC: ${ncc.ten}\nTồn: ${ton?.so_luong_ton||0}`);
     }
   }
-
-  const total = items.reduce((s,i) => s + i.so_luong*i.don_gia, 0);
-  const editId = document.getElementById('xkEditId').value;
-  const ghiChu = document.getElementById('xkGhiChu').value;
-  const hinhAnhHang = tempHangXuatImgs.length > 0 ? tempHangXuatImgs : null;
-
+  const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
+  const editId = xkEditId.value;
+  const payload = { khach_hang_id: khId, ngay_xuat: xkNgay.value, tong_tien: total, trang_thai_thanh_toan: xkThanhToan.value, ghi_chu: xkGhiChu.value, hinh_anh_hang: tempHangXuatImgs.length ? tempHangXuatImgs : null };
+  let pxId = editId;
   if (editId) {
     await sb.from('chi_tiet_xuat').delete().eq('phieu_xuat_id', editId);
-    await sb.from('phieu_xuat').update({
-      khach_hang_id: khId, ngay_xuat: xkNgay.value, tong_tien: total,
-      trang_thai_thanh_toan: xkThanhToan.value, ghi_chu: ghiChu, hinh_anh_hang: hinhAnhHang
-    }).eq('id', editId);
-    await sb.from('chi_tiet_xuat').insert(items.map(i => ({...i, phieu_xuat_id: editId})));
+    await sb.from('phieu_xuat').update(payload).eq('id', editId);
   } else {
-    const maPhieu = 'PX' + Date.now().toString().slice(-8);
-    const { data: px, error } = await sb.from('phieu_xuat').insert({
-      ma_phieu: maPhieu, khach_hang_id: khId, ngay_xuat: xkNgay.value,
-      tong_tien: total, trang_thai_thanh_toan: xkThanhToan.value,
-      ghi_chu: ghiChu, hinh_anh_hang: hinhAnhHang
-    }).select().single();
+    const { data: px, error } = await sb.from('phieu_xuat').insert({ ma_phieu: 'PX'+Date.now().toString().slice(-8), ...payload }).select().single();
     if (error) return alert(error.message);
-    await sb.from('chi_tiet_xuat').insert(items.map(i => ({...i, phieu_xuat_id: px.id})));
+    pxId = px.id;
   }
-
-  alert('✅ Đã lưu phiếu');
-  closeModal('xuatKhoModal'); loadXuatKho();
+  const { error: e2 } = await sb.from('chi_tiet_xuat').insert(items.map(i=>({...i, phieu_xuat_id: pxId})));
+  if (e2) return alert(e2.message);
+  alert('✅ Đã lưu phiếu'); closeModal('xuatKhoModal'); loadXuatKho();
 };
 
-async function loadXuatKho() {
-  const { data } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai)').order('ngay_xuat', { ascending: false });
-  const statusMap = { chua_thanh_toan: ['⚠️ Chưa TT','bg-red-100 text-red-700'], da_thanh_toan: ['✅ Đã TT','bg-green-100 text-green-700'], thanh_toan_mot_phan: ['💰 Một phần','bg-yellow-100 text-yellow-700'] };
-  document.getElementById('xuatKhoTable').innerHTML = data?.map(r => {
-    const [txt, cls] = statusMap[r.trang_thai_thanh_toan] || ['-',''];
-    const imgCount = r.hinh_anh_hang?.length || 0;
-    return `<tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_xuat}</td>
-      <td class="font-semibold">${r.khach_hang?.ten||'-'}</td><td>${r.khach_hang?.so_dien_thoai||'-'}</td>
-      <td class="font-bold text-green-700">${fmt(r.tong_tien)}</td>
-      <td><span class="badge ${cls}">${txt}</span></td>
-      <td class="space-x-1">
-        <button onclick="openXuatKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️</button>
-        <button onclick="inPhieuXuat('${r.id}')" class="btn-action bg-green-100 text-green-700">🖨️ In</button>
-        ${imgCount > 0 ? `<button onclick="viewImages('Hình ảnh ${r.ma_phieu}', ${JSON.stringify(r.hinh_anh_hang).replace(/"/g, '&quot;')})" class="btn-action bg-purple-100 text-purple-700">📷${imgCount}</button>` : ''}
-        <button onclick="deleteXuatKho('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️</button>
-      </td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có phiếu xuất</td></tr>';
-}
-
-async function deleteXuatKho(id) {
+async function deleteXuatKhoCurrent() {
+  const id = xkEditId.value;
+  if (!id) return;
   if (!confirm('Xóa phiếu xuất này?')) return;
   await sb.from('phieu_xuat').delete().eq('id', id);
-  loadXuatKho();
+  closeModal('xuatKhoModal'); loadXuatKho();
 }
 
-// ============ IN PDF ============
-async function inPhieuXuat(id) {
-  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*)').eq('id', id).single();
-  const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ma, ten, so_voi, phan_loai), nha_cung_cap(ten)').eq('phieu_xuat_id', id);
-  const statusText = { chua_thanh_toan: 'Chưa thanh toán', da_thanh_toan: 'Đã thanh toán', thanh_toan_mot_phan: 'Thanh toán một phần' };
-  const template = document.createElement('div');
-  template.className = 'pdf-template';
-  template.style.position = 'absolute';
-  template.style.left = '-9999px';
-  template.style.top = '0';
-  let rowsHtml = '';
-  items.forEach((it, i) => {
-    rowsHtml += `<tr>
-      <td style="text-align:center;padding:6px;border:1px solid #ddd;">${i + 1}</td>
-      <td style="padding:6px;border:1px solid #ddd;">${it.san_pham?.ten || '-'}</td>
-      <td style="padding:6px;border:1px solid #ddd;">${it.nha_cung_cap?.ten || '-'}</td>
-      <td style="text-align:center;padding:6px;border:1px solid #ddd;">${it.san_pham?.so_voi || 1}</td>
-      <td style="padding:6px;border:1px solid #ddd;">${it.san_pham?.phan_loai || '-'}</td>
-      <td style="text-align:center;padding:6px;border:1px solid #ddd;">${it.so_luong}</td>
-      <td style="text-align:right;padding:6px;border:1px solid #ddd;">${fmtNum(it.don_gia)}</td>
-      <td style="text-align:right;padding:6px;border:1px solid #ddd;">${fmtNum(it.so_luong * it.don_gia)}</td>
-    </tr>`;
-  });
-  template.innerHTML = `
-    <div style="text-align:center;margin-bottom:15px;">
-      <h1 style="color:#be185d;margin:0;font-size:22px;">🌸 KHO LAN HỒ ĐIỆP</h1>
+async function loadXuatKho() {
+  const { data } = await sb.from('phieu_xuat').select('*, khach_hang(ten)').order('ngay_xuat',{ascending:false});
+  const statusMap = { chua_thanh_toan:['⚠️ Chưa TT','bg-red-100 text-red-700'], da_thanh_toan:['✅ Đã TT','bg-green-100 text-green-700'], thanh_toan_mot_phan:['💰 Một phần','bg-yellow-100 text-yellow-700'] };
+  xuatKhoTable.innerHTML = data?.map(r => {
+    const [txt, cls] = statusMap[r.trang_thai_thanh_toan]||['-',''];
+    return `<tr class="border-t hover:bg-pink-50">
+      <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_xuat}</td>
+      <td class="font-semibold">${r.khach_hang?.ten||'-'}</td>
+      <td class="font-bold text-green-700">${fmt(r.tong_tien)}</td>
+      <td><span class="badge ${cls}">${txt}</span></td>
+      <td class="text-center space-x-1">
+        <button onclick="viewXuatKho('${r.id}')" class="btn-action bg-purple-100 text-purple-700">👁️ Xem</button>
+        <button onclick="openXuatKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có phiếu xuất</td></tr>';
+}
+
+async function viewXuatKho(id) {
+  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), chi_tiet_xuat(*, san_pham(ten, so_voi, phan_loai), nha_cung_cap(ten))').eq('id', id).single();
+  currentViewXuatId = id;
+  const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
+  viewXuatContent.innerHTML = `
+    <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+      <div><b>Mã phiếu:</b> ${px.ma_phieu}</div><div><b>Ngày:</b> ${px.ngay_xuat}</div>
+      <div><b>Khách:</b> ${px.khach_hang?.ten||'-'}</div><div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai||'-'}</div>
+      <div class="col-span-2"><b>Địa chỉ:</b> ${px.khach_hang?.dia_chi||'-'}</div>
+      <div><b>Thanh toán:</b> ${statusText[px.trang_thai_thanh_toan]||'-'}</div>
+      <div class="col-span-2"><b>Ghi chú:</b> ${px.ghi_chu||'-'}</div>
     </div>
-    <h2 style="text-align:center;color:#333;border-bottom:2px solid #ec4899;padding-bottom:10px;font-size:16px;">
-      PHIẾU XUẤT KHO<br><span style="font-size:13px;color:#666;">Số: ${px.ma_phieu}</span>
-    </h2>
-    <div style="display:flex;justify-content:space-between;margin:15px 0;font-size:13px;">
-      <div><strong>Ngày xuất:</strong> ${px.ngay_xuat}</div>
-      <div style="text-align:right;"><strong>Trạng thái:</strong> ${statusText[px.trang_thai_thanh_toan]||'-'}</div>
-    </div>
-    <div style="background:#fdf2f8;padding:12px;border-radius:8px;margin-bottom:15px;font-size:13px;">
-      <div style="font-weight:bold;color:#be185d;margin-bottom:5px;">📋 THÔNG TIN KHÁCH HÀNG</div>
-      <div><strong>Họ tên:</strong> ${px.khach_hang?.ten || '-'}</div>
-      <div><strong>Điện thoại:</strong> ${px.khach_hang?.so_dien_thoai || '-'}</div>
-      <div><strong>Địa chỉ:</strong> ${px.khach_hang?.dia_chi || '-'}</div>
-      ${px.ghi_chu ? `<div style="margin-top:5px;"><strong>Ghi chú:</strong> ${px.ghi_chu}</div>` : ''}
-    </div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px;">
-      <thead><tr style="background:#ec4899;color:white;">
-        <th style="padding:8px;border:1px solid #ddd;text-align:center;">STT</th>
-        <th style="padding:8px;border:1px solid #ddd;">Tên hàng</th>
-        <th style="padding:8px;border:1px solid #ddd;">NCC</th>
-        <th style="padding:8px;border:1px solid #ddd;text-align:center;">Vòi</th>
-        <th style="padding:8px;border:1px solid #ddd;">Loại</th>
-        <th style="padding:8px;border:1px solid #ddd;text-align:center;">SL</th>
-        <th style="padding:8px;border:1px solid #ddd;text-align:right;">Đơn giá</th>
-        <th style="padding:8px;border:1px solid #ddd;text-align:right;">Thành tiền</th>
-      </tr></thead>
-      <tbody>${rowsHtml}</tbody>
+    <table class="w-full text-sm mb-3">
+      <thead><tr class="bg-pink-50"><th class="p-2 text-left">Sản phẩm</th><th class="p-2 text-left">NCC</th><th class="p-2 text-right">SL</th><th class="p-2 text-right">Đơn giá</th><th class="p-2 text-right">Thành tiền</th></tr></thead>
+      <tbody>${px.chi_tiet_xuat.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="p-2 text-pink-700">${i.nha_cung_cap?.ten||'-'}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(px.tong_tien)}</td></tr></tfoot>
     </table>
-    <div style="text-align:right;margin-top:20px;padding:15px;background:#f0fdf4;border-radius:8px;">
-      <div style="font-size:16px;color:#166534;"><strong>TỔNG CỘNG: ${fmtNum(px.tong_tien)} VNĐ</strong></div>
-    </div>
-    <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:12px;text-align:center;">
-      <div style="flex:1;"><div style="font-weight:bold;">Người lập phiếu</div><div style="height:60px;"></div><div>_________________</div></div>
-      <div style="flex:1;"><div style="font-weight:bold;">Khách hàng</div><div style="height:60px;"></div><div>_________________</div></div>
+    ${px.hinh_anh_hang?.length ? `<div class="grid grid-cols-3 gap-2">${px.hinh_anh_hang.map(u=>`<img src="${u}" class="view-img" onclick="showLightbox('${u}')">`).join('')}</div>` : ''}`;
+  openModal('viewXuatModal');
+}
+
+// ============ PDF (FIX: element nằm trong viewport) ============
+function buildPdfHtml(data, type) {
+  const rows = data.items.map((it,i) => `<tr>
+    <td style="text-align:center;padding:6px;border:1px solid #ddd;">${i+1}</td>
+    <td style="padding:6px;border:1px solid #ddd;">${it.san_pham?.ten||'-'}</td>
+    <td style="padding:6px;border:1px solid #ddd;">${it.nha_cung_cap?.ten||it.ncc_ten||'-'}</td>
+    <td style="text-align:center;padding:6px;border:1px solid #ddd;">${it.san_pham?.so_voi||1}</td>
+    <td style="text-align:center;padding:6px;border:1px solid #ddd;">${it.so_luong}</td>
+    <td style="text-align:right;padding:6px;border:1px solid #ddd;">${fmtNum(it.don_gia)}</td>
+    <td style="text-align:right;padding:6px;border:1px solid #ddd;">${fmtNum(it.so_luong*it.don_gia)}</td>
+  </tr>`).join('');
+  const partnerLabel = type==='nhap' ? 'NHÀ CUNG CẤP' : 'KHÁCH HÀNG';
+  const partnerName = type==='nhap' ? data.ncc_ten : data.kh_ten;
+  const partnerPhone = type==='nhap' ? data.ncc_sdt : data.kh_sdt;
+  const partnerAddr = type==='nhap' ? data.ncc_dc : data.kh_dc;
+  const title = type==='nhap' ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
+  return `
+    <div style="font-family:Arial,sans-serif;background:#fff;color:#000;padding:25px;width:760px;">
+      <div style="text-align:center;margin-bottom:15px;">
+        <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
+        <div style="font-size:11px;color:#666;">Hotline: 0909 123 456 | ritaorchids.github.io</div>
+      </div>
+      <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay}</span></h2>
+      <div style="background:#fdf2f8;padding:10px;border-radius:6px;margin:12px 0;font-size:13px;">
+        <b style="color:#be185d;">${partnerLabel}:</b> ${partnerName||'-'}<br>
+        <b>Điện thoại:</b> ${partnerPhone||'-'} | <b>Địa chỉ:</b> ${partnerAddr||'-'}
+        ${type==='xuat' ? `<br><b>Thanh toán:</b> ${data.tt_text}` : ''}
+        ${data.ghi_chu ? `<br><b>Ghi chú:</b> ${data.ghi_chu}` : ''}
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="background:#ec4899;color:#fff;">
+          <th style="padding:7px;border:1px solid #ddd;">STT</th><th style="padding:7px;border:1px solid #ddd;">Tên hàng</th>
+          <th style="padding:7px;border:1px solid #ddd;">NCC</th><th style="padding:7px;border:1px solid #ddd;">Vòi</th>
+          <th style="padding:7px;border:1px solid #ddd;">SL</th><th style="padding:7px;border:1px solid #ddd;">Đơn giá</th>
+          <th style="padding:7px;border:1px solid #ddd;">Thành tiền</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="text-align:right;margin-top:15px;font-size:15px;font-weight:bold;color:#166534;">TỔNG CỘNG: ${fmtNum(data.tong_tien)} VNĐ</div>
+      <div style="display:flex;justify-content:space-between;margin-top:50px;font-size:12px;text-align:center;">
+        <div style="flex:1;"><b>Người lập phiếu</b><div style="height:55px;"></div>_______________</div>
+        <div style="flex:1;"><b>${type==='nhap'?'Thủ kho':'Khách hàng'}</b><div style="height:55px;"></div>_______________</div>
+      </div>
     </div>`;
-  document.body.appendChild(template);
+}
+
+async function exportPdf(html, filename) {
+  // FIX: element phải nằm TRONG viewport để html2canvas capture được
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;top:0;left:0;z-index:-1;background:#fff;pointer-events:none;';
+  wrap.innerHTML = html;
+  document.body.appendChild(wrap);
+  await new Promise(r => setTimeout(r, 300)); // chờ font + ảnh render
   const opt = {
-    margin: [10, 10, 10, 10],
-    filename: `PhieuXuat_${px.ma_phieu}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    margin: [8,8,8,8], filename,
+    image: { type:'jpeg', quality:0.98 },
+    html2canvas: { scale:2, useCORS:true, backgroundColor:'#ffffff', logging:false },
+    jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
   };
-  try { await html2pdf().set(opt).from(template).save(); }
-  catch(err) { alert('Lỗi: ' + err.message); }
-  finally { document.body.removeChild(template); }
+  try { await html2pdf().set(opt).from(wrap.firstElementChild).save(); }
+  catch(err) { alert('Lỗi PDF: ' + err.message); }
+  finally { document.body.removeChild(wrap); }
+}
+
+async function printNhapKho() {
+  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten, so_dien_thoai, dia_chi), chi_tiet_nhap(*, san_pham(ten, so_voi))').eq('id', currentViewNhapId).single();
+  const items = pn.chi_tiet_nhap.map(i => ({ ...i, ncc_ten: pn.nha_cung_cap?.ten }));
+  await exportPdf(buildPdfHtml({ ma_phieu: pn.ma_phieu, ngay: pn.ngay_nhap, ncc_ten: pn.nha_cung_cap?.ten, ncc_sdt: pn.nha_cung_cap?.so_dien_thoai, ncc_dc: pn.nha_cung_cap?.dia_chi, tong_tien: pn.tong_tien, ghi_chu: pn.ghi_chu, items }, 'nhap'), `PhieuNhap_${pn.ma_phieu}.pdf`);
+}
+
+async function printXuatKho() {
+  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai, dia_chi), chi_tiet_xuat(*, san_pham(ten, so_voi), nha_cung_cap(ten))').eq('id', currentViewXuatId).single();
+  const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
+  await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
 
 // ============ TỒN KHO ============
 async function loadTonKho() {
   const { data } = await sb.from('view_ton_kho').select('*');
-  const sorted = (data || []).sort((a, b) => (b.so_luong_ton || 0) - (a.so_luong_ton || 0));
-  document.getElementById('tonKhoTable').innerHTML = sorted.map(r => {
-    const value = (r.so_luong_ton||0) * (r.gia_nhap_cuoi||0);
-    return `<tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
-      <td class="text-pink-700 font-medium">${r.ten_ncc}</td><td>${r.don_vi_tinh}</td>
-      <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-      <td>${fmt(r.gia_nhap_cuoi)}</td><td>${fmt(r.gia_ban)}</td>
-      <td class="text-pink-700 font-medium">${fmt(value)}</td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+  const f = (data||[]).sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
+  tonKhoTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
+    <td class="text-pink-700 font-medium">${r.ten_ncc}</td>
+    <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
+    <td>${fmt(r.gia_nhap_cuoi)}</td><td>${fmt(r.gia_ban)}</td>
+    <td class="text-pink-700 font-medium">${fmt((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0))}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
 }
 
-// ============ NCC ============
+// ============ NCC / KH ============
 async function loadNCC() {
-  const q = document.getElementById('searchNCC')?.value || '';
+  const q = searchNCC.value||'';
   const { data } = await sb.from('nha_cung_cap').select('*').order('ten');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq));
-  }
-  document.getElementById('nccTable').innerHTML = filtered.map(r => `
-    <tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td>
-      <td>${r.dia_chi||'-'}</td><td>${r.ma_so_thue||'-'}</td>
-      <td class="text-center space-x-1">
-        <button onclick="editNCC('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-        <button onclick="deleteNCC('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
-      </td>
-    </tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
+  let f = data||[];
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq)); }
+  nccTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi||'-'}</td>
+    <td class="text-center"><button onclick="editNCC('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button></td></tr>`).join('')
+    || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
 }
-
 function openNCCModal() { nccForm.reset(); nccId.value=''; openModal('nccModal'); }
 async function editNCC(id) {
   const { data } = await sb.from('nha_cung_cap').select('*').eq('id', id).single();
-  nccId.value=id; nccTen.value=data.ten; nccSDT.value=data.so_dien_thoai||''; nccDiaChi.value=data.dia_chi||''; nccMST.value=data.ma_so_thue||''; openModal('nccModal');
+  nccId.value=id; nccTen.value=data.ten; nccSDT.value=data.so_dien_thoai||''; nccDiaChi.value=data.dia_chi||''; nccMST.value=data.ma_so_thue||'';
+  openModal('nccModal');
 }
-async function deleteNCC(id) {
-  if (!confirm('Xóa NCC này?')) return;
-  await sb.from('nha_cung_cap').delete().eq('id', id);
-  loadNCC(); await initComboboxes();
-}
-document.getElementById('nccForm').onsubmit = async e => {
+nccForm.onsubmit = async e => {
   e.preventDefault();
   const p = { ten: toUpper(nccTen.value), so_dien_thoai: nccSDT.value, dia_chi: nccDiaChi.value, ma_so_thue: nccMST.value };
   const { error } = nccId.value ? await sb.from('nha_cung_cap').update(p).eq('id', nccId.value) : await sb.from('nha_cung_cap').insert(p);
@@ -1322,37 +1123,23 @@ document.getElementById('nccForm').onsubmit = async e => {
   closeModal('nccModal'); loadNCC(); await initComboboxes();
 };
 
-// ============ KH ============
 async function loadKH() {
-  const q = document.getElementById('searchKH')?.value || '';
+  const q = searchKH.value||'';
   const { data } = await sb.from('khach_hang').select('*').order('ten');
-  let filtered = data || [];
-  if (q) {
-    const nq = removeDiacritics(q);
-    filtered = filtered.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq));
-  }
-  document.getElementById('khachHangTable').innerHTML = filtered.map(r => `
-    <tr class="border-t hover:bg-pink-50">
-      <td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td>
-      <td>${r.dia_chi||'-'}</td><td>${r.email||'-'}</td>
-      <td class="text-center space-x-1">
-        <button onclick="editKH('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-        <button onclick="deleteKH('${r.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
-      </td>
-    </tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
+  let f = data||[];
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq)); }
+  khachHangTable.innerHTML = f.map(r => `<tr class="border-t hover:bg-pink-50">
+    <td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi||'-'}</td>
+    <td class="text-center"><button onclick="editKH('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button></td></tr>`).join('')
+    || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
 }
-
 function openKHModal() { khForm.reset(); khId.value=''; openModal('khModal'); }
 async function editKH(id) {
   const { data } = await sb.from('khach_hang').select('*').eq('id', id).single();
-  khId.value=id; khTen.value=data.ten; khSDT.value=data.so_dien_thoai||''; khDiaChi.value=data.dia_chi||''; khEmail.value=data.email||''; openModal('khModal');
+  khId.value=id; khTen.value=data.ten; khSDT.value=data.so_dien_thoai||''; khDiaChi.value=data.dia_chi||''; khEmail.value=data.email||'';
+  openModal('khModal');
 }
-async function deleteKH(id) {
-  if (!confirm('Xóa khách hàng này?')) return;
-  await sb.from('khach_hang').delete().eq('id', id);
-  loadKH(); await initComboboxes();
-}
-document.getElementById('khForm').onsubmit = async e => {
+khForm.onsubmit = async e => {
   e.preventDefault();
   const p = { ten: toUpper(khTen.value), so_dien_thoai: khSDT.value, dia_chi: khDiaChi.value, email: khEmail.value };
   const { error } = khId.value ? await sb.from('khach_hang').update(p).eq('id', khId.value) : await sb.from('khach_hang').insert(p);
@@ -1361,15 +1148,13 @@ document.getElementById('khForm').onsubmit = async e => {
 };
 
 // ============ KHỞI ĐỘNG ============
-setInterval(() => document.getElementById('currentTime').textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
-document.getElementById('currentTime').textContent = new Date().toLocaleTimeString('vi-VN');
-
-// Khởi động async
+setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
 (async () => {
   await initComboboxes();
-  // Attach events cho combobox SAU KHI data loaded
-  attachComboboxEvents('nkNCCInput', 'nkNCCList', 'nkNCCId', () => allNCC, 'ncc');
-  attachComboboxEvents('xkKHInput', 'xkKHList', 'xkKHId', () => allKH, 'kh');
+  nkNCCInput.addEventListener('focus', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
+  nkNCCInput.addEventListener('input', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
+  xkKHInput.addEventListener('focus', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
+  xkKHInput.addEventListener('input', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
   loadDashboard();
 })();
 </script>
