@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.1</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -67,6 +67,7 @@
   .filter-tag button { background: none; border: none; color: #ec4899; cursor: pointer; font-size: 14px; padding: 0; }
   .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
   .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
+  .duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -76,7 +77,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v13.0 - Đa kho</p>
+      <p class="text-xs text-pink-200">Quản lý v13.1 - Đa kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -138,7 +139,7 @@
     <!-- SẢN PHẨM -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm</h2>
+        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(trùng = Tên + Số vòi)</span></h2>
         <button onclick="openSanPhamModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm sản phẩm</button>
       </div>
       <div class="card p-4">
@@ -343,9 +344,10 @@
             <input id="spTen" required autocomplete="off" class="w-full p-2 border rounded" placeholder="Ví dụ: Vang a33...">
             <div id="spTenList" class="combobox-list"></div>
           </div>
-          <p id="spTenWarning" class="text-xs text-red-600 mt-1 hidden">⚠️ Tên đã tồn tại!</p>
+          <p id="spTenWarning" class="text-xs text-red-600 mt-1 hidden">⚠️ Sản phẩm với tên và số vòi này đã tồn tại!</p>
+          <p id="spTenInfo" class="duplicate-info hidden">ℹ️ Tên này đã có nhưng với số vòi khác - vẫn có thể tạo mới</p>
         </div>
-        <div><label class="text-sm font-medium">Số vòi</label>
+        <div><label class="text-sm font-medium">Số vòi *</label>
           <select id="spSoVoi" class="w-full p-2 border rounded"><option value="1">1 vòi</option><option value="2">2 vòi</option><option value="3">3 vòi</option><option value="4">4 vòi+</option></select>
         </div>
         <div><label class="text-sm font-medium">Phân loại</label>
@@ -805,7 +807,6 @@ async function addWatermark(file, khoTen) {
         const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
         
-        // 3 dòng watermark
         const lines = [timeStr, dateStr, khoTen || 'KHO'];
         const fontSize = Math.max(28, Math.floor(img.width / 35));
         ctx.font = `bold ${fontSize}px Arial`;
@@ -996,9 +997,9 @@ async function initComboboxes() {
   allSP = s.data||[];
   allKho = khoData.data||[];
   
-  // Mặc định chọn Kho Lợi
+  // Mặc định chọn KHO BÍCH LỢI
   if (!currentKhoId) {
-    const khoLoi = allKho.find(k => k.ten.includes('LOI'));
+    const khoLoi = allKho.find(k => k.ten.includes('BÍCH LỢI'));
     currentKhoId = khoLoi?.id || allKho[0]?.id;
   }
   renderKhoSelector();
@@ -1065,7 +1066,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.combobox-container')) document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
 });
 
-// ============ MÃ SP + TÌM TÊN SP ============
+// ============ MÃ SP + TÌM TÊN SP (LOGIC TRÙNG MỚI: TÊN + SỐ VÒI) ============
 async function generateSPCode() {
   const { data } = await sb.from('san_pham').select('ma');
   let max = 0;
@@ -1073,29 +1074,119 @@ async function generateSPCode() {
   return 'SP' + String(max+1).padStart(4,'0');
 }
 
+// Hàm check trùng: tên + số vòi
+function checkDuplicateSP(ten, soVoi, editId) {
+  const upperTen = ten.toUpperCase();
+  const currentSoVoi = +soVoi;
+  return allSP.some(sp => 
+    sp.ten.toUpperCase() === upperTen && 
+    (sp.so_voi || 1) === currentSoVoi && 
+    sp.id !== editId
+  );
+}
+
+// Hàm check chỉ trùng tên (để hiển thị info)
+function checkSameNameOnly(ten, soVoi, editId) {
+  const upperTen = ten.toUpperCase();
+  const currentSoVoi = +soVoi;
+  return allSP.some(sp => 
+    sp.ten.toUpperCase() === upperTen && 
+    (sp.so_voi || 1) !== currentSoVoi && 
+    sp.id !== editId
+  );
+}
+
 function renderSPTenCombobox() {
-  const input = document.getElementById('spTen'), list = document.getElementById('spTenList'), warning = document.getElementById('spTenWarning');
+  const input = document.getElementById('spTen'), list = document.getElementById('spTenList'), 
+        warning = document.getElementById('spTenWarning'), info = document.getElementById('spTenInfo');
   const val = input.value.trim(), nval = removeDiacritics(val);
-  if (!nval) { list.classList.remove('active'); warning.classList.add('hidden'); return; }
+  const currentSoVoi = spSoVoi.value;
+  if (!nval) { 
+    list.classList.remove('active'); 
+    warning.classList.add('hidden'); 
+    info.classList.add('hidden');
+    return; 
+  }
   const editId = spId.value;
-  const dup = allSP.some(sp => sp.ten.toUpperCase() === val.toUpperCase() && sp.id !== editId);
+  
+  // Check trùng tên + số vòi
+  const dup = checkDuplicateSP(val, currentSoVoi, editId);
+  // Check chỉ trùng tên (khác số vòi)
+  const sameNameOnly = checkSameNameOnly(val, currentSoVoi, editId);
+  
   warning.classList.toggle('hidden', !dup);
+  info.classList.toggle('hidden', !sameNameOnly || dup);
   input.classList.toggle('warning-duplicate', dup);
+  
   const matches = allSP.filter(sp => removeDiacritics(sp.ten).includes(nval));
   let html = '';
-  matches.slice(0,8).forEach(sp => html += `<div class="combobox-item" onclick="selectSPTen('${sp.ten.replace(/'/g,"\\'")}',${sp.so_voi||1},'${sp.phan_loai||'Trung'}')">
-    <div class="font-bold">${sp.ten}</div><div class="text-xs text-gray-400">🌿 ${sp.so_voi||1} vòi | ${sp.phan_loai||'-'}</div></div>`);
+  matches.slice(0,8).forEach(sp => {
+    const isSameName = sp.ten.toUpperCase() === val.toUpperCase();
+    const isSameVoi = (sp.so_voi||1) === +currentSoVoi;
+    const highlight = isSameName && isSameVoi ? '⚠️ ' : (isSameName ? '📌 ' : '');
+    html += `<div class="combobox-item" onclick="selectSPTen('${sp.ten.replace(/'/g,"\\'")}',${sp.so_voi||1},'${sp.phan_loai||'Trung'}')">
+      <div class="font-bold">${highlight}${sp.ten}</div>
+      <div class="text-xs text-gray-400">🌿 ${sp.so_voi||1} vòi | ${sp.phan_loai||'-'}</div></div>`;
+  });
   if (!html) html = '<div class="combobox-item text-gray-400">✨ Tên mới - sẽ tạo SP mới</div>';
-  list.innerHTML = html; list.classList.add('active');
+  list.innerHTML = html; 
+  list.classList.add('active');
 }
 
 function selectSPTen(ten, soVoi, phanLoai) {
-  spTen.value = ten; spSoVoi.value = soVoi; spPhanLoai.value = phanLoai;
-  spTenList.classList.remove('active'); spTenWarning.classList.add('hidden'); spTen.classList.remove('warning-duplicate');
+  spTen.value = ten; 
+  spSoVoi.value = soVoi; 
+  spPhanLoai.value = phanLoai;
+  spTenList.classList.remove('active'); 
+  spTenWarning.classList.add('hidden');
+  spTenInfo.classList.add('hidden');
+  spTen.classList.remove('warning-duplicate');
 }
+
 spTen.addEventListener('input', renderSPTenCombobox);
 spTen.addEventListener('focus', renderSPTenCombobox);
 spTen.addEventListener('blur', () => setTimeout(() => spTenList.classList.remove('active'), 200));
+// Re-check khi đổi số vòi
+spSoVoi.addEventListener('change', () => {
+  if (spTen.value.trim()) renderSPTenCombobox();
+});
+
+async function openSanPhamModal() {
+  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
+  spModalTitle.textContent = '🌺 Thêm sản phẩm'; 
+  spTenWarning.classList.add('hidden');
+  spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+async function editSanPham(id) {
+  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
+  if (!data) return;
+  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
+  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
+  spModalTitle.textContent = '✏️ Sửa sản phẩm'; 
+  spTenWarning.classList.add('hidden');
+  spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+sanPhamForm.onsubmit = async e => {
+  e.preventDefault();
+  const upperTen = toUpper(spTen.value), editId = spId.value;
+  const currentSoVoi = +spSoVoi.value;
+  
+  // Check trùng tên + số vòi
+  if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
+    alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!\n\n💡 Mỗi tên sản phẩm có thể có nhiều loại vòi khác nhau.`); 
+    spTen.focus(); 
+    return; 
+  }
+  
+  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
+  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
+  if (error) return alert('Lỗi: ' + error.message);
+  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
+};
 
 // ============ EXCEL FILTER SYSTEM ============
 const ExcelFilter = {
@@ -1270,36 +1361,13 @@ async function viewSanPhamDetail(spId) {
   alert(msg);
 }
 
-async function openSanPhamModal() {
-  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
-  spModalTitle.textContent = '🌺 Thêm sản phẩm'; spTenWarning.classList.add('hidden');
-  openModal('sanPhamModal');
-}
-async function editSanPham(id) {
-  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
-  if (!data) return;
-  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
-  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
-  spModalTitle.textContent = '✏️ Sửa sản phẩm'; openModal('sanPhamModal');
-}
-sanPhamForm.onsubmit = async e => {
-  e.preventDefault();
-  const upperTen = toUpper(spTen.value), editId = spId.value;
-  if (allSP.some(sp => sp.ten.toUpperCase() === upperTen && sp.id !== editId)) { alert('❌ Tên đã tồn tại!'); spTen.focus(); return; }
-  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: +spSoVoi.value, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
-  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
-  if (error) return alert('Lỗi: ' + error.message);
-  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
-};
-
-// ============ NHẬP KHO (CÓ KHO_ID + WATERMARK) ============
+// ============ NHẬP KHO ============
 async function openNhapKhoModal(editId = null) {
   await initComboboxes();
   nhapKhoForm.reset();
   nkChiTiet.innerHTML=''; nkTongTien.textContent='0đ'; nkNgay.value=now();
   nkNCCId.value=''; nkNCCInput.value=''; nkEditId.value=editId||'';
   nkThanhToanNgay.value=''; nkNoiDungTT.value='';
-  // Set kho mặc định
   nkKho.value = currentKhoId || '';
   nkTitle.textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
   nkDeleteBtn.classList.toggle('hidden', !editId);
@@ -1463,7 +1531,7 @@ async function viewNhapKho(id) {
   openModal('viewNhapModal');
 }
 
-// ============ XUẤT KHO (CÓ KHO_ID + WATERMARK) ============
+// ============ XUẤT KHO ============
 async function openXuatKhoModal(editId = null) {
   await initComboboxes();
   xuatKhoForm.reset();
