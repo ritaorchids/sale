@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v12.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -36,14 +36,13 @@
   .img-upload-area { border: 2px dashed #f9a8d4; border-radius: 10px; padding: 12px; background: #fdf2f8; min-height: 100px; }
   .img-thumbnail { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
   .img-thumbnail-wrapper { position: relative; display: inline-block; }
-  .img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .img-download-btn { position: absolute; top: -6px; left: -6px; background: #3b82f6; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; text-decoration: none; }
   .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
   .money-input { text-align: right; }
   .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
   .debt-positive { color: #dc2626; font-weight: 700; }
   .debt-warning { background: #fef2f2; }
-
-  /* Excel Filter Styles */
   .filter-icon { cursor: pointer; margin-left: 4px; opacity: 0.5; transition: all 0.2s; display: inline-block; user-select: none; }
   .filter-icon:hover { opacity: 1; transform: scale(1.1); }
   .filter-icon.active { opacity: 1; color: #ec4899; }
@@ -67,6 +66,7 @@
   .filter-tag { background: white; border: 1px solid #f9a8d4; border-radius: 9999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
   .filter-tag button { background: none; border: none; color: #ec4899; cursor: pointer; font-size: 14px; padding: 0; }
   .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
+  .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -76,7 +76,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v12.0 - Kế toán</p>
+      <p class="text-xs text-pink-200">Quản lý v13.0 - Đa kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -93,6 +93,18 @@
   </aside>
 
   <main class="flex-1 ml-64 p-6">
+    <!-- KHO SELECTOR -->
+    <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
+      <label class="font-bold text-pink-900">🏪 Kho đang làm việc:</label>
+      <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" 
+        class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400">
+      </select>
+      <span id="currentKhoBadge" class="kho-badge">-</span>
+      <div class="ml-auto text-xs text-gray-500">
+        💡 Watermark ảnh chỉ áp dụng khi chụp từ điện thoại
+      </div>
+    </div>
+
     <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
       <h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
@@ -112,6 +124,7 @@
           <thead><tr class="text-left">
             <th class="p-2">Mã <span class="filter-icon" data-table="dashboard" data-col="ma">🔽</span></th>
             <th class="p-2">Tên hàng <span class="filter-icon" data-table="dashboard" data-col="ten">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="dashboard" data-col="ten_kho">🔽</span></th>
             <th class="p-2">Nhà cung cấp <span class="filter-icon" data-table="dashboard" data-col="ten_ncc">🔽</span></th>
             <th class="p-2">Số vòi <span class="filter-icon" data-table="dashboard" data-col="so_voi">🔽</span></th>
             <th class="p-2">Phân loại <span class="filter-icon" data-table="dashboard" data-col="phan_loai">🔽</span></th>
@@ -157,6 +170,7 @@
           <thead><tr class="text-left">
             <th class="p-2">Mã phiếu <span class="filter-icon" data-table="nhap_kho" data-col="ma_phieu">🔽</span></th>
             <th class="p-2">Ngày <span class="filter-icon" data-table="nhap_kho" data-col="ngay_nhap">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="nhap_kho" data-col="ten_kho">🔽</span></th>
             <th class="p-2">Nhà cung cấp <span class="filter-icon" data-table="nhap_kho" data-col="ncc_ten">🔽</span></th>
             <th class="p-2">Tổng tiền <span class="filter-icon" data-table="nhap_kho" data-col="tong_tien">🔽</span></th>
             <th class="p-2 text-center">Thao tác</th>
@@ -178,6 +192,7 @@
           <thead><tr class="text-left">
             <th class="p-2">Mã phiếu <span class="filter-icon" data-table="xuat_kho" data-col="ma_phieu">🔽</span></th>
             <th class="p-2">Ngày <span class="filter-icon" data-table="xuat_kho" data-col="ngay_xuat">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="xuat_kho" data-col="ten_kho">🔽</span></th>
             <th class="p-2">Khách hàng <span class="filter-icon" data-table="xuat_kho" data-col="kh_ten">🔽</span></th>
             <th class="p-2">Tổng tiền <span class="filter-icon" data-table="xuat_kho" data-col="tong_tien">🔽</span></th>
             <th class="p-2">Thanh toán <span class="filter-icon" data-table="xuat_kho" data-col="trang_thai">🔽</span></th>
@@ -190,13 +205,14 @@
 
     <!-- TỒN KHO -->
     <div id="ton_kho" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC & Kho</h2>
       <div class="card p-4">
         <div id="filterBar-ton_kho" class="filter-bar"></div>
         <div class="overflow-x-auto"><table class="w-full text-sm">
           <thead><tr class="text-left">
             <th class="p-2">Mã <span class="filter-icon" data-table="ton_kho" data-col="ma">🔽</span></th>
             <th class="p-2">Tên SP <span class="filter-icon" data-table="ton_kho" data-col="ten">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="ton_kho" data-col="ten_kho">🔽</span></th>
             <th class="p-2">Nhà cung cấp <span class="filter-icon" data-table="ton_kho" data-col="ten_ncc">🔽</span></th>
             <th class="p-2">Tồn <span class="filter-icon" data-table="ton_kho" data-col="so_luong_ton">🔽</span></th>
             <th class="p-2">Giá nhập cuối <span class="filter-icon" data-table="ton_kho" data-col="gia_nhap_cuoi">🔽</span></th>
@@ -345,13 +361,17 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Nhập kho (CÓ THANH TOÁN NGAY) ============ -->
+<!-- ============ MODAL: Nhập kho ============ -->
 <div id="nhapKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="nkTitle" class="text-xl font-bold text-pink-900 mb-4">📥 Lập phiếu nhập kho</h3>
     <form id="nhapKhoForm" class="space-y-4">
       <input type="hidden" id="nkEditId">
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="text-sm font-medium">Kho *</label>
+          <select id="nkKho" class="w-full p-2 border rounded font-semibold"></select>
+        </div>
         <div>
           <label class="text-sm font-medium">Nhà cung cấp * (click để xem list)</label>
           <div class="combobox-container">
@@ -373,41 +393,28 @@
           <tfoot><tr class="font-bold bg-pink-50"><td colspan="3" class="p-2 text-right">Tổng:</td><td id="nkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
         </table></div>
       </div>
-      
-      <!-- THANH TOÁN NGAY -->
       <div class="border-t pt-3 bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-lg">
         <h4 class="font-bold text-green-800 mb-3">💸 Thanh toán ngay (tùy chọn)</h4>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-sm font-medium">Số tiền thanh toán ngay</label>
+          <div><label class="text-sm font-medium">Số tiền thanh toán ngay</label>
             <input type="text" id="nkThanhToanNgay" class="w-full p-2 border rounded money-input" placeholder="0" oninput="updateConNoNhap()">
             <p class="text-xs text-gray-500 mt-1">Nếu > 0 sẽ tự động ghi nhận thanh toán cho NCC</p>
           </div>
-          <div>
-            <label class="text-sm font-medium">Hình thức</label>
+          <div><label class="text-sm font-medium">Hình thức</label>
             <select id="nkHinhThucTT" class="w-full p-2 border rounded">
               <option value="chuyen_khoan">💳 Chuyển khoản</option>
               <option value="tien_mat">💵 Tiền mặt</option>
             </select>
           </div>
-          <div class="col-span-2">
-            <label class="text-sm font-medium">Nội dung thanh toán</label>
-            <input type="text" id="nkNoiDungTT" class="w-full p-2 border rounded" placeholder="VD: Thanh toán phiếu nhập...">
-          </div>
+          <div class="col-span-2"><label class="text-sm font-medium">Nội dung thanh toán</label>
+            <input type="text" id="nkNoiDungTT" class="w-full p-2 border rounded" placeholder="VD: Thanh toán phiếu nhập..."></div>
         </div>
         <div class="mt-3 p-3 bg-white rounded border border-green-200">
-          <div class="flex justify-between text-sm">
-            <span>Tổng phiếu:</span><b id="nkTongPhieuDisplay">0đ</b>
-          </div>
-          <div class="flex justify-between text-sm">
-            <span>Thanh toán ngay:</span><b id="nkTTNgayDisplay" class="text-green-700">0đ</b>
-          </div>
-          <div class="flex justify-between text-sm border-t pt-2 mt-2">
-            <span>Còn nợ phát sinh:</span><b id="nkConNoDisplay" class="text-red-700">0đ</b>
-          </div>
+          <div class="flex justify-between text-sm"><span>Tổng phiếu:</span><b id="nkTongPhieuDisplay">0đ</b></div>
+          <div class="flex justify-between text-sm"><span>Thanh toán ngay:</span><b id="nkTTNgayDisplay" class="text-green-700">0đ</b></div>
+          <div class="flex justify-between text-sm border-t pt-2 mt-2"><span>Còn nợ phát sinh:</span><b id="nkConNoDisplay" class="text-red-700">0đ</b></div>
         </div>
       </div>
-
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh & Ghi chú</h4>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -415,11 +422,11 @@
             <label class="text-sm font-medium mb-2 block">🚚 Hình ảnh xe</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('nkXeCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('nkXeCamera')" class="upload-btn bg-blue-500">📷 Chụp (có WM)</button>
                 <button type="button" onclick="triggerUpload('nkXeFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="nkXeCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe')">
-              <input type="file" id="nkXeFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe')">
+              <input type="file" id="nkXeCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe',true)">
+              <input type="file" id="nkXeFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'nkXePreview','xe',false)">
               <div id="nkXePreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
@@ -427,19 +434,17 @@
             <label class="text-sm font-medium mb-2 block">📦 Hình ảnh hàng nhập</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('nkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('nkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp (có WM)</button>
                 <button type="button" onclick="triggerUpload('nkHangFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="nkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap')">
-              <input type="file" id="nkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap')">
+              <input type="file" id="nkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap',true)">
+              <input type="file" id="nkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'nkHangPreview','hang_nhap',false)">
               <div id="nkHangPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
         </div>
-        <div class="mt-3">
-          <label class="text-sm font-medium mb-1 block">📝 Ghi chú</label>
-          <textarea id="nkGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú..."></textarea>
-        </div>
+        <div class="mt-3"><label class="text-sm font-medium mb-1 block">📝 Ghi chú</label>
+          <textarea id="nkGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú..."></textarea></div>
       </div>
       <div class="flex gap-2 pt-3 border-t">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Lưu phiếu</button>
@@ -465,13 +470,17 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Xuất kho (CÓ THU TIỀN NGAY) ============ -->
+<!-- ============ MODAL: Xuất kho ============ -->
 <div id="xuatKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="xkTitle" class="text-xl font-bold text-pink-900 mb-4">📤 Lập phiếu xuất kho</h3>
     <form id="xuatKhoForm" class="space-y-4">
       <input type="hidden" id="xkEditId">
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="text-sm font-medium">Kho *</label>
+          <select id="xkKho" class="w-full p-2 border rounded font-semibold"></select>
+        </div>
         <div>
           <label class="text-sm font-medium">Khách hàng * (click để xem list)</label>
           <div class="combobox-container">
@@ -502,41 +511,28 @@
           <tfoot><tr class="font-bold bg-pink-50"><td colspan="5" class="p-2 text-right">Tổng:</td><td id="xkTongTien" class="p-2">0đ</td><td></td></tr></tfoot>
         </table></div>
       </div>
-      
-      <!-- THU TIỀN NGAY -->
       <div class="border-t pt-3 bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-lg">
         <h4 class="font-bold text-green-800 mb-3">💰 Thu tiền ngay (tùy chọn)</h4>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-sm font-medium">Số tiền thu ngay</label>
+          <div><label class="text-sm font-medium">Số tiền thu ngay</label>
             <input type="text" id="xkThuNgay" class="w-full p-2 border rounded money-input" placeholder="0" oninput="updateConNoXuat()">
             <p class="text-xs text-gray-500 mt-1">Nếu > 0 sẽ tự động ghi nhận thu tiền từ KH</p>
           </div>
-          <div>
-            <label class="text-sm font-medium">Hình thức</label>
+          <div><label class="text-sm font-medium">Hình thức</label>
             <select id="xkHinhThucThu" class="w-full p-2 border rounded">
               <option value="chuyen_khoan">💳 Chuyển khoản</option>
               <option value="tien_mat">💵 Tiền mặt</option>
             </select>
           </div>
-          <div class="col-span-2">
-            <label class="text-sm font-medium">Nội dung thu</label>
-            <input type="text" id="xkNoiDungThu" class="w-full p-2 border rounded" placeholder="VD: Thu tiền phiếu xuất...">
-          </div>
+          <div class="col-span-2"><label class="text-sm font-medium">Nội dung thu</label>
+            <input type="text" id="xkNoiDungThu" class="w-full p-2 border rounded" placeholder="VD: Thu tiền phiếu xuất..."></div>
         </div>
         <div class="mt-3 p-3 bg-white rounded border border-green-200">
-          <div class="flex justify-between text-sm">
-            <span>Tổng phiếu:</span><b id="xkTongPhieuDisplay">0đ</b>
-          </div>
-          <div class="flex justify-between text-sm">
-            <span>Thu ngay:</span><b id="xkThuNgayDisplay" class="text-green-700">0đ</b>
-          </div>
-          <div class="flex justify-between text-sm border-t pt-2 mt-2">
-            <span>Còn nợ phát sinh:</span><b id="xkConNoDisplay" class="text-red-700">0đ</b>
-          </div>
+          <div class="flex justify-between text-sm"><span>Tổng phiếu:</span><b id="xkTongPhieuDisplay">0đ</b></div>
+          <div class="flex justify-between text-sm"><span>Thu ngay:</span><b id="xkThuNgayDisplay" class="text-green-700">0đ</b></div>
+          <div class="flex justify-between text-sm border-t pt-2 mt-2"><span>Còn nợ phát sinh:</span><b id="xkConNoDisplay" class="text-red-700">0đ</b></div>
         </div>
       </div>
-
       <div class="border-t pt-3">
         <h4 class="font-bold text-pink-800 mb-3">📷 Hình ảnh hàng xuất & Ghi chú</h4>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -544,11 +540,11 @@
             <label class="text-sm font-medium mb-2 block">📦 Hình ảnh hàng xuất</label>
             <div class="img-upload-area">
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="triggerUpload('xkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+                <button type="button" onclick="triggerUpload('xkHangCamera')" class="upload-btn bg-blue-500">📷 Chụp (có WM)</button>
                 <button type="button" onclick="triggerUpload('xkHangFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
               </div>
-              <input type="file" id="xkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat')">
-              <input type="file" id="xkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat')">
+              <input type="file" id="xkHangCamera" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat',true)">
+              <input type="file" id="xkHangFile" accept="image/*" multiple class="hidden" onchange="handleMultipleImages(this,'xkHangPreview','hang_xuat',false)">
               <div id="xkHangPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
@@ -582,7 +578,7 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Thanh toán NCC (CÓ SỬA/XÓA/IN) ============ -->
+<!-- ============ MODAL: Thanh toán NCC ============ -->
 <div id="thanhToanNCCModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -595,7 +591,6 @@
     <form id="thanhToanNCCForm" class="space-y-4">
       <input type="hidden" id="ttNccEditId">
       <input type="hidden" id="ttNccParentId">
-      
       <div class="bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-500 p-4 rounded-lg">
         <div class="grid grid-cols-2 gap-3 text-sm">
           <div><span class="text-gray-600">Nhà cung cấp:</span><br><b id="ttNccTen" class="text-lg text-pink-900">-</b></div>
@@ -604,7 +599,6 @@
           <div><span class="text-gray-600">Đã thanh toán:</span><br><b id="ttNccDaTT" class="text-green-700">0đ</b></div>
         </div>
       </div>
-
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-sm font-medium">Số tiền thanh toán *</label><input type="text" id="ttNccSoTien" required class="w-full p-2 border rounded money-input" placeholder="0"></div>
         <div><label class="text-sm font-medium">Ngày thanh toán</label><input type="date" id="ttNccNgay" class="w-full p-2 border rounded"></div>
@@ -619,18 +613,16 @@
           <label class="text-sm font-medium">📷 Hình ảnh chuyển khoản / biên lai</label>
           <div class="img-upload-area">
             <div class="flex gap-2 mb-2">
-              <button type="button" onclick="triggerUpload('ttNccImgCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+              <button type="button" onclick="triggerUpload('ttNccImgCamera')" class="upload-btn bg-blue-500">📷 Chụp (có WM)</button>
               <button type="button" onclick="triggerUpload('ttNccImgFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
             </div>
-            <input type="file" id="ttNccImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc')">
-            <input type="file" id="ttNccImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc')">
+            <input type="file" id="ttNccImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc',true)">
+            <input type="file" id="ttNccImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttNccImgPreview','tt_ncc',false)">
             <div id="ttNccImgPreview" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
         <div class="col-span-2"><label class="text-sm font-medium">📝 Ghi chú</label><textarea id="ttNccGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú thêm..."></textarea></div>
       </div>
-
-      <!-- LỊCH SỬ THANH TOÁN (CÓ SỬA/XÓA/IN) -->
       <div class="border-t pt-3">
         <div class="flex justify-between items-center mb-2">
           <h4 class="font-bold text-pink-800">📜 Lịch sử thanh toán</h4>
@@ -639,18 +631,13 @@
         <div class="overflow-x-auto max-h-64 overflow-y-auto border rounded">
           <table class="w-full text-sm">
             <thead><tr class="bg-pink-50 sticky top-0">
-              <th class="p-2 text-left">Mã phiếu</th>
-              <th class="p-2">Ngày</th>
-              <th class="p-2">Hình thức</th>
-              <th class="p-2 text-right">Số tiền</th>
-              <th class="p-2">Nội dung</th>
-              <th class="p-2 text-center">Thao tác</th>
+              <th class="p-2 text-left">Mã phiếu</th><th class="p-2">Ngày</th><th class="p-2">Hình thức</th>
+              <th class="p-2 text-right">Số tiền</th><th class="p-2">Nội dung</th><th class="p-2 text-center">Thao tác</th>
             </tr></thead>
             <tbody id="ttNccLichSu"></tbody>
           </table>
         </div>
       </div>
-
       <div class="flex gap-2 pt-3 border-t">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Ghi nhận thanh toán</button>
         <button type="button" onclick="closeModal('thanhToanNCCModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
@@ -659,7 +646,7 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Thanh toán KH (CÓ SỬA/XÓA/IN) ============ -->
+<!-- ============ MODAL: Thanh toán KH ============ -->
 <div id="thanhToanKHModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -672,7 +659,6 @@
     <form id="thanhToanKHForm" class="space-y-4">
       <input type="hidden" id="ttKhEditId">
       <input type="hidden" id="ttKhParentId">
-      
       <div class="bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-500 p-4 rounded-lg">
         <div class="grid grid-cols-2 gap-3 text-sm">
           <div><span class="text-gray-600">Khách hàng:</span><br><b id="ttKhTen" class="text-lg text-pink-900">-</b></div>
@@ -681,7 +667,6 @@
           <div><span class="text-gray-600">Đã thu:</span><br><b id="ttKhDaTT" class="text-green-700">0đ</b></div>
         </div>
       </div>
-
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-sm font-medium">Số tiền thu *</label><input type="text" id="ttKhSoTien" required class="w-full p-2 border rounded money-input" placeholder="0"></div>
         <div><label class="text-sm font-medium">Ngày thu</label><input type="date" id="ttKhNgay" class="w-full p-2 border rounded"></div>
@@ -696,17 +681,16 @@
           <label class="text-sm font-medium">📷 Hình ảnh chuyển khoản / biên lai</label>
           <div class="img-upload-area">
             <div class="flex gap-2 mb-2">
-              <button type="button" onclick="triggerUpload('ttKhImgCamera')" class="upload-btn bg-blue-500">📷 Chụp</button>
+              <button type="button" onclick="triggerUpload('ttKhImgCamera')" class="upload-btn bg-blue-500">📷 Chụp (có WM)</button>
               <button type="button" onclick="triggerUpload('ttKhImgFile')" class="upload-btn bg-purple-500">📁 Chọn</button>
             </div>
-            <input type="file" id="ttKhImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh')">
-            <input type="file" id="ttKhImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh')">
+            <input type="file" id="ttKhImgCamera" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh',true)">
+            <input type="file" id="ttKhImgFile" accept="image/*" class="hidden" onchange="handleSingleImage(this,'ttKhImgPreview','tt_kh',false)">
             <div id="ttKhImgPreview" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
         <div class="col-span-2"><label class="text-sm font-medium">📝 Ghi chú</label><textarea id="ttKhGhiChu" rows="2" class="w-full p-2 border rounded" placeholder="Ghi chú thêm..."></textarea></div>
       </div>
-
       <div class="border-t pt-3">
         <div class="flex justify-between items-center mb-2">
           <h4 class="font-bold text-pink-800">📜 Lịch sử thu tiền</h4>
@@ -715,18 +699,13 @@
         <div class="overflow-x-auto max-h-64 overflow-y-auto border rounded">
           <table class="w-full text-sm">
             <thead><tr class="bg-pink-50 sticky top-0">
-              <th class="p-2 text-left">Mã phiếu</th>
-              <th class="p-2">Ngày</th>
-              <th class="p-2">Hình thức</th>
-              <th class="p-2 text-right">Số tiền</th>
-              <th class="p-2">Nội dung</th>
-              <th class="p-2 text-center">Thao tác</th>
+              <th class="p-2 text-left">Mã phiếu</th><th class="p-2">Ngày</th><th class="p-2">Hình thức</th>
+              <th class="p-2 text-right">Số tiền</th><th class="p-2">Nội dung</th><th class="p-2 text-center">Thao tác</th>
             </tr></thead>
             <tbody id="ttKhLichSu"></tbody>
           </table>
         </div>
       </div>
-
       <div class="flex gap-2 pt-3 border-t">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Ghi nhận thu tiền</button>
         <button type="button" onclick="closeModal('thanhToanKHModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
@@ -806,27 +785,90 @@ let tempXeImg = null, tempHangNhapImgs = [], tempHangXuatImgs = [];
 let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
 let currentTtNccId = null, currentTtKhId = null;
+let allKho = [];
+let currentKhoId = null;
 
-// ============ NAVIGATION ============
-function showTab(id, el) {
-  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  el.classList.add('active');
-  ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, ton_kho:loadTonKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
+// ============ WATERMARK 3 DÒNG (CHỈ CHO CAMERA) ============
+async function addWatermark(file, khoTen) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        
+        // 3 dòng watermark
+        const lines = [timeStr, dateStr, khoTen || 'KHO'];
+        const fontSize = Math.max(28, Math.floor(img.width / 35));
+        ctx.font = `bold ${fontSize}px Arial`;
+        ctx.fillStyle = 'white';
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = fontSize / 6;
+        ctx.textBaseline = 'bottom';
+        ctx.textAlign = 'left';
+        
+        const padding = fontSize * 0.8;
+        const lineHeight = fontSize * 1.2;
+        const startY = canvas.height - padding;
+        
+        lines.forEach((line, idx) => {
+          const y = startY - (lines.length - 1 - idx) * lineHeight;
+          ctx.strokeText(line, padding, y);
+          ctx.fillText(line, padding, y);
+        });
+        
+        canvas.toBlob((blob) => {
+          if (blob) resolve(new File([blob], file.name, { type: 'image/jpeg' }));
+          else reject(new Error('Không thể tạo watermark'));
+        }, 'image/jpeg', 0.92);
+      };
+      img.onerror = () => reject(new Error('Lỗi load ảnh'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Lỗi đọc file'));
+    reader.readAsDataURL(file);
+  });
 }
-function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function openModal(id) { document.getElementById(id).classList.add('active'); }
-function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
-// ============ UPLOAD ẢNH ============
-async function uploadImage(file, folder) {
-  const compressed = await compressImage(file, 1024);
+// Download ảnh
+function downloadImage(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || 'image.jpg';
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => document.body.removeChild(a), 100);
+}
+
+// ============ UPLOAD ẢNH (CÓ WATERMARK TÙY CHỌN) ============
+async function uploadImage(file, folder, withWatermark = false) {
+  let processedFile = await compressImage(file, 1024);
+  
+  if (withWatermark) {
+    const khoInfo = allKho.find(k => k.id === currentKhoId);
+    if (khoInfo) {
+      try {
+        processedFile = await addWatermark(processedFile, khoInfo.ten);
+      } catch(err) {
+        console.warn('Lỗi watermark, dùng ảnh gốc:', err);
+      }
+    }
+  }
+  
   const ext = (file.name.split('.').pop()||'jpg').toLowerCase();
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
+  const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, processedFile, { contentType: 'image/jpeg', upsert: true });
   if (error) {
-    if (error.message.includes('row-level security')) throw new Error('Lỗi bảo mật Storage: chạy SQL policy');
+    if (error.message.includes('row-level security')) throw new Error('Lỗi bảo mật Storage');
     throw error;
   }
   return sb.storage.from('anh-lan-ho-diep').getPublicUrl(path).data.publicUrl;
@@ -856,48 +898,59 @@ function compressImage(file, maxSizeKB) {
 
 function triggerUpload(id) { document.getElementById(id).click(); }
 
-async function handleSingleImage(input, previewId, type) {
+async function handleSingleImage(input, previewId, type, withWatermark = false) {
   const file = input.files[0]; if (!file) return;
   const preview = document.getElementById(previewId);
-  preview.innerHTML = '<p class="text-sm text-gray-500 italic">⏳ Đang upload...</p>';
+  preview.innerHTML = '<p class="text-sm text-gray-500 italic">⏳ Đang upload' + (withWatermark ? ' (có watermark)...' : '...') + '</p>';
   try {
-    const url = await uploadImage(file, type);
+    const url = await uploadImage(file, type, withWatermark);
     if (type === 'xe') tempXeImg = url;
     else if (type === 'tt_ncc') tempTtNccImg = url;
     else if (type === 'tt_kh') tempTtKhImg = url;
-    preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" onclick="removeSingleImage('${previewId}','${type}')" class="img-remove-btn">✖</button></div>`;
+    preview.innerHTML = '';
+    preview.appendChild(createImageThumbnail(url, type, true));
   } catch(err) { preview.innerHTML = `<p class="text-sm text-red-500">❌ ${err.message}</p>`; }
   input.value = '';
 }
 
-function removeSingleImage(previewId, type) {
+function createImageThumbnail(url, type, isSingle = false) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'img-thumbnail-wrapper';
+  const filename = url.split('/').pop() || 'image.jpg';
+  wrapper.innerHTML = `
+    <img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')">
+    <a href="${url}" download="${filename}" target="_blank" class="img-download-btn" title="Tải về">⬇</a>
+    <button type="button" onclick="removeImage('${url}','${type}', this)" class="img-remove-btn" title="Xóa">✖</button>`;
+  return wrapper;
+}
+
+function removeImage(url, type, btn) {
   if (type==='xe') tempXeImg = null;
   else if (type==='tt_ncc') tempTtNccImg = null;
   else if (type==='tt_kh') tempTtKhImg = null;
-  document.getElementById(previewId).innerHTML = '';
+  else if (type==='hang_nhap') { const i = tempHangNhapImgs.indexOf(url); if (i>-1) tempHangNhapImgs.splice(i,1); }
+  else if (type==='hang_xuat') { const i = tempHangXuatImgs.indexOf(url); if (i>-1) tempHangXuatImgs.splice(i,1); }
+  btn.parentElement.remove();
 }
 
-async function handleMultipleImages(input, previewId, type) {
+async function handleMultipleImages(input, previewId, type, withWatermark = false) {
   const files = Array.from(input.files); if (!files.length) return;
   const preview = document.getElementById(previewId);
   const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
+  const statusMsg = document.createElement('p');
+  statusMsg.className = 'text-sm text-gray-500 italic';
+  statusMsg.textContent = `⏳ Đang upload ${files.length} ảnh` + (withWatermark ? ' (có watermark)...' : '...');
+  preview.appendChild(statusMsg);
+  
   for (const file of files) {
     try {
-      const url = await uploadImage(file, type);
+      const url = await uploadImage(file, type, withWatermark);
       arr.push(url);
-      const w = document.createElement('div');
-      w.className = 'img-thumbnail-wrapper';
-      w.innerHTML = `<img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" class="img-remove-btn" onclick="removeMultipleImage(this,'${url}','${type}')">✖</button>`;
-      preview.appendChild(w);
+      preview.appendChild(createImageThumbnail(url, type, false));
     } catch(err) { alert('Lỗi upload: ' + err.message); }
   }
+  statusMsg.remove();
   input.value = '';
-}
-
-function removeMultipleImage(btn, url, type) {
-  const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
-  const i = arr.indexOf(url); if (i>-1) arr.splice(i,1);
-  btn.parentElement.remove();
 }
 
 function renderExistingImages(urls, previewId, type, isSingle) {
@@ -908,29 +961,68 @@ function renderExistingImages(urls, previewId, type, isSingle) {
       if (type==='xe') tempXeImg = urls[0];
       else if (type==='tt_ncc') tempTtNccImg = urls[0];
       else if (type==='tt_kh') tempTtKhImg = urls[0];
-      preview.innerHTML = `<div class="img-thumbnail-wrapper"><img src="${urls[0]}" class="img-thumbnail" onclick="showLightbox('${urls[0]}')"><button type="button" onclick="removeSingleImage('${previewId}','${type}')" class="img-remove-btn">✖</button></div>`;
+      preview.appendChild(createImageThumbnail(urls[0], type, true));
     }
   } else {
     const arr = type==='hang_nhap' ? tempHangNhapImgs : tempHangXuatImgs;
     arr.length = 0;
-    (urls||[]).forEach(url => { arr.push(url);
-      const w = document.createElement('div');
-      w.className = 'img-thumbnail-wrapper';
-      w.innerHTML = `<img src="${url}" class="img-thumbnail" onclick="showLightbox('${url}')"><button type="button" class="img-remove-btn" onclick="removeMultipleImage(this,'${url}','${type}')">✖</button>`;
-      preview.appendChild(w);
-    });
+    (urls||[]).forEach(url => { arr.push(url); preview.appendChild(createImageThumbnail(url, type, false)); });
   }
 }
+
+// ============ NAVIGATION ============
+function showTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, ton_kho:loadTonKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
 // ============ COMBOBOX ============
 let allNCC = [], allKH = [], allSP = [];
 async function initComboboxes() {
-  const [n,k,s] = await Promise.all([
+  const [n,k,s, khoData] = await Promise.all([
     sb.from('nha_cung_cap').select('*').order('ten'),
     sb.from('khach_hang').select('*').order('ten'),
-    sb.from('san_pham').select('*')
+    sb.from('san_pham').select('*'),
+    sb.from('kho').select('*').order('ten')
   ]);
-  allNCC = n.data||[]; allKH = k.data||[]; allSP = s.data||[];
+  allNCC = n.data||[]; 
+  allKH = k.data||[]; 
+  allSP = s.data||[];
+  allKho = khoData.data||[];
+  
+  // Mặc định chọn Kho Lợi
+  if (!currentKhoId) {
+    const khoLoi = allKho.find(k => k.ten.includes('LOI'));
+    currentKhoId = khoLoi?.id || allKho[0]?.id;
+  }
+  renderKhoSelector();
+}
+
+function renderKhoSelector() {
+  const khoSelect = document.getElementById('currentKhoSelect');
+  if (!khoSelect) return;
+  khoSelect.innerHTML = allKho.map(k => 
+    `<option value="${k.id}" ${k.id === currentKhoId ? 'selected' : ''}>${k.ten}</option>`
+  ).join('');
+  const currentKho = allKho.find(k => k.id === currentKhoId);
+  const badge = document.getElementById('currentKhoBadge');
+  if (badge) badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
+}
+
+function changeCurrentKho(khoId) {
+  currentKhoId = khoId;
+  renderKhoSelector();
+  const activeTab = document.querySelector('.tab-content.active')?.id;
+  if (activeTab) {
+    const el = document.querySelector(`[onclick*="'${activeTab}'"]`);
+    if (el) showTab(activeTab, el);
+  }
 }
 
 function renderCombobox(inputId, listId, hiddenId, items, type) {
@@ -1138,16 +1230,17 @@ async function loadDashboardTable() {
   const q = searchDashboard.value || '';
   const { data } = await sb.from('view_ton_kho').select('*');
   let f = (data||[]).map(r => ({...r, so_voi: String(r.so_voi || 1) + ' vòi', so_luong_ton_str: String(r.so_luong_ton || 0)}));
-  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq)); }
+  if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq) || removeDiacritics(r.ten_kho||'').includes(nq)); }
   f.sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
   ExcelFilter.setRows('dashboard', f);
   const filtered = ExcelFilter.applyFilters('dashboard');
   dashboardTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
     <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
+    <td><span class="kho-badge">${r.ten_kho||'-'}</span></td>
     <td class="text-pink-700 font-medium">${r.ten_ncc}</td><td class="text-center">${r.so_voi}</td>
     <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
     <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td></tr>`).join('')
-    || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
 }
 
 // ============ SẢN PHẨM ============
@@ -1171,8 +1264,8 @@ async function loadSanPham() {
 async function viewSanPhamDetail(spId) {
   const { data: sp } = await sb.from('san_pham').select('*').eq('id', spId).single();
   const { data: list } = await sb.from('view_ton_kho').select('*').eq('san_pham_id', spId);
-  let msg = `Mã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 TỒN THEO NCC:\n`;
-  if (list?.length) { list.forEach(r => msg += `• ${r.ten_ncc}: ${r.so_luong_ton} chậu\n`); msg += `\n💎 TỔNG: ${list.reduce((s,r)=>s+r.so_luong_ton,0)} chậu`; }
+  let msg = `Mã: ${sp.ma}\nTên: ${sp.ten}\nSố vòi: ${sp.so_voi}\nPhân loại: ${sp.phan_loai}\n\n🏭 TỒN THEO KHO & NCC:\n`;
+  if (list?.length) { list.forEach(r => msg += `• [${r.ten_kho}] ${r.ten_ncc}: ${r.so_luong_ton} chậu\n`); msg += `\n💎 TỔNG: ${list.reduce((s,r)=>s+r.so_luong_ton,0)} chậu`; }
   else msg += '(Chưa có)';
   alert(msg);
 }
@@ -1199,13 +1292,15 @@ sanPhamForm.onsubmit = async e => {
   closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
 };
 
-// ============ NHẬP KHO (CÓ THANH TOÁN NGAY) ============
+// ============ NHẬP KHO (CÓ KHO_ID + WATERMARK) ============
 async function openNhapKhoModal(editId = null) {
   await initComboboxes();
   nhapKhoForm.reset();
   nkChiTiet.innerHTML=''; nkTongTien.textContent='0đ'; nkNgay.value=now();
   nkNCCId.value=''; nkNCCInput.value=''; nkEditId.value=editId||'';
   nkThanhToanNgay.value=''; nkNoiDungTT.value='';
+  // Set kho mặc định
+  nkKho.value = currentKhoId || '';
   nkTitle.textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
   nkDeleteBtn.classList.toggle('hidden', !editId);
   tempXeImg=null; tempHangNhapImgs=[];
@@ -1217,8 +1312,9 @@ async function openNhapKhoModal(editId = null) {
 }
 
 async function loadNhapKhoToEdit(id) {
-  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten)').eq('id', id).single();
+  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)').eq('id', id).single();
   const { data: items } = await sb.from('chi_tiet_nhap').select('*, san_pham(ten)').eq('phieu_nhap_id', id);
+  nkKho.value = pn.kho_id || currentKhoId;
   nkNCCInput.value = pn.nha_cung_cap?.ten||''; nkNCCId.value = pn.ncc_id;
   nkNgay.value = pn.ngay_nhap; nkGhiChu.value = pn.ghi_chu||'';
   nkChiTiet.innerHTML='';
@@ -1275,14 +1371,16 @@ function updateConNoNhap() {
 nhapKhoForm.onsubmit = async e => {
   e.preventDefault();
   const nccId = nkNCCId.value;
+  const khoId = nkKho.value || currentKhoId;
   if (!nccId) return alert('Vui lòng chọn Nhà cung cấp!');
+  if (!khoId) return alert('Vui lòng chọn Kho!');
   const items = Array.from(document.querySelectorAll('#nkChiTiet tr')).map(tr => ({
     san_pham_id: tr.querySelector('.nk-sp').value, so_luong: +tr.querySelector('.nk-sl').value, don_gia: parseMoney(tr.querySelector('.nk-dg').value)
   })).filter(i => i.san_pham_id && i.so_luong > 0);
   if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
   const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
   const editId = nkEditId.value;
-  const payload = { ncc_id: nccId, ngay_nhap: nkNgay.value, tong_tien: total, ghi_chu: nkGhiChu.value, hinh_anh_xe: tempXeImg, hinh_anh_hang: tempHangNhapImgs.length ? tempHangNhapImgs : null };
+  const payload = { ncc_id: nccId, kho_id: khoId, ngay_nhap: nkNgay.value, tong_tien: total, ghi_chu: nkGhiChu.value, hinh_anh_xe: tempXeImg, hinh_anh_hang: tempHangNhapImgs.length ? tempHangNhapImgs : null };
   let pnId = editId;
   if (editId) {
     await sb.from('chi_tiet_nhap').delete().eq('phieu_nhap_id', editId);
@@ -1301,17 +1399,13 @@ nhapKhoForm.onsubmit = async e => {
     else await sb.from('san_pham_ncc').insert({ san_pham_id: it.san_pham_id, ncc_id: nccId, gia_nhap_cuoi: it.don_gia, gia_ban: 0 });
   }
   
-  // THANH TOÁN NGAY - ghi nhận vào lịch sử TT NCC
   const soTienTT = parseMoney(nkThanhToanNgay.value);
   if (soTienTT > 0 && !editId) {
     const { data: pnFull } = await sb.from('phieu_nhap').select('ma_phieu').eq('id', pnId).single();
     const { error: ttErr } = await sb.from('phieu_thanh_toan_ncc').insert({
       ma_phieu: 'TTN'+Date.now().toString().slice(-8),
-      ncc_id: nccId,
-      ngay_thanh_toan: nkNgay.value,
-      so_tien: soTienTT,
-      hinh_thuc: nkHinhThucTT.value,
-      noi_dung: nkNoiDungTT.value || `Thanh toán phiếu ${pnFull?.ma_phieu}`,
+      ncc_id: nccId, ngay_thanh_toan: nkNgay.value, so_tien: soTienTT,
+      hinh_thuc: nkHinhThucTT.value, noi_dung: nkNoiDungTT.value || `Thanh toán phiếu ${pnFull?.ma_phieu}`,
       ghi_chu: `Thanh toán ngay khi lập phiếu ${pnFull?.ma_phieu}`
     });
     if (ttErr) alert('⚠️ Lưu phiếu nhập thành công nhưng lỗi ghi nhận thanh toán: ' + ttErr.message);
@@ -1332,28 +1426,31 @@ async function deleteNhapKhoCurrent() {
 }
 
 async function loadNhapKho() {
-  const { data } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten)').order('ngay_nhap',{ascending:false});
-  const f = (data||[]).map(r => ({...r, ncc_ten: r.nha_cung_cap?.ten || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
+  const { data } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)').order('ngay_nhap',{ascending:false});
+  const f = (data||[]).map(r => ({...r, ncc_ten: r.nha_cung_cap?.ten || '-', ten_kho: r.kho?.ten || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
   ExcelFilter.setRows('nhap_kho', f);
   const filtered = ExcelFilter.applyFilters('nhap_kho');
   nhapKhoTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
     <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_nhap}</td>
+    <td><span class="kho-badge">${r.ten_kho}</span></td>
     <td class="font-semibold">${r.ncc_ten}</td>
     <td class="font-bold text-pink-700">${fmt(r.tong_tien)}</td>
     <td class="text-center space-x-1">
       <button onclick="viewNhapKho('${r.id}')" class="btn-action bg-purple-100 text-purple-700">👁️ Xem</button>
       <button onclick="openNhapKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
-    </td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Chưa có phiếu nhập</td></tr>';
+    </td></tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có phiếu nhập</td></tr>';
 }
 
 async function viewNhapKho(id) {
-  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(*), chi_tiet_nhap(*, san_pham(ten, so_voi, phan_loai))').eq('id', id).single();
+  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(*), kho(ten), chi_tiet_nhap(*, san_pham(ten, so_voi, phan_loai))').eq('id', id).single();
   currentViewNhapId = id;
   const allImgs = [...(pn.hinh_anh_xe?[pn.hinh_anh_xe]:[]), ...(pn.hinh_anh_hang||[])];
   viewNhapContent.innerHTML = `
     <div class="grid grid-cols-2 gap-2 text-sm mb-4">
       <div><b>Mã phiếu:</b> ${pn.ma_phieu}</div><div><b>Ngày:</b> ${pn.ngay_nhap}</div>
-      <div><b>NCC:</b> ${pn.nha_cung_cap?.ten||'-'}</div><div><b>SĐT:</b> ${pn.nha_cung_cap?.so_dien_thoai||'-'}</div>
+      <div><b>Kho:</b> <span class="kho-badge">${pn.kho?.ten||'-'}</span></div>
+      <div><b>NCC:</b> ${pn.nha_cung_cap?.ten||'-'}</div>
+      <div><b>SĐT:</b> ${pn.nha_cung_cap?.so_dien_thoai||'-'}</div>
       <div class="col-span-2"><b>Địa chỉ:</b> ${pn.nha_cung_cap?.dia_chi||'-'}</div>
       <div class="col-span-2"><b>Ghi chú:</b> ${pn.ghi_chu||'-'}</div>
     </div>
@@ -1362,17 +1459,18 @@ async function viewNhapKho(id) {
       <tbody>${pn.chi_tiet_nhap.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="text-center">${i.san_pham?.so_voi||1}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(pn.tong_tien)}</td></tr></tfoot>
     </table>
-    ${allImgs.length ? `<div class="grid grid-cols-3 gap-2">${allImgs.map(u=>`<img src="${u}" class="view-img" onclick="showLightbox('${u}')">`).join('')}</div>` : '<p class="text-gray-400 text-sm">Không có hình ảnh</p>'}`;
+    ${allImgs.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${allImgs.length}) - Click để xem, nút ⬇ để tải về</b><div class="grid grid-cols-3 gap-2">${allImgs.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : '<p class="text-gray-400 text-sm">Không có hình ảnh</p>'}`;
   openModal('viewNhapModal');
 }
 
-// ============ XUẤT KHO (CÓ THU TIỀN NGAY) ============
+// ============ XUẤT KHO (CÓ KHO_ID + WATERMARK) ============
 async function openXuatKhoModal(editId = null) {
   await initComboboxes();
   xuatKhoForm.reset();
   xkChiTiet.innerHTML=''; xkTongTien.textContent='0đ'; xkNgay.value=now();
   xkKHId.value=''; xkKHInput.value=''; xkSDT.value=''; xkDiaChi.value='';
   xkThuNgay.value=''; xkNoiDungThu.value='';
+  xkKho.value = currentKhoId || '';
   xkEditId.value = editId||'';
   xkTitle.textContent = editId ? '✏️ Sửa phiếu xuất' : '📤 Lập phiếu xuất';
   xkDeleteBtn.classList.toggle('hidden', !editId);
@@ -1384,8 +1482,9 @@ async function openXuatKhoModal(editId = null) {
 }
 
 async function loadXuatKhoToEdit(id) {
-  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*)').eq('id', id).single();
+  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), kho(ten)').eq('id', id).single();
   const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ten)').eq('phieu_xuat_id', id);
+  xkKho.value = px.kho_id || currentKhoId;
   xkKHInput.value = px.khach_hang?.ten||''; xkKHId.value = px.khach_hang_id;
   xkSDT.value = px.khach_hang?.so_dien_thoai||''; xkDiaChi.value = px.khach_hang?.dia_chi||'';
   xkNgay.value = px.ngay_xuat; xkThanhToan.value = px.trang_thai_thanh_toan; xkGhiChu.value = px.ghi_chu||'';
@@ -1396,7 +1495,8 @@ async function loadXuatKhoToEdit(id) {
 }
 
 async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
-  const { data: inv } = await sb.from('view_ton_kho').select('*');
+  const khoId = xkKho.value || currentKhoId;
+  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', khoId);
   const tr = document.createElement('tr'); tr.className='border-b';
   const spMap = {};
   inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
@@ -1460,30 +1560,32 @@ function updateConNoXuat() {
 xuatKhoForm.onsubmit = async e => {
   e.preventDefault();
   const khId = xkKHId.value;
+  const khoId = xkKho.value || currentKhoId;
   if (!khId) return alert('Vui lòng chọn Khách hàng!');
+  if (!khoId) return alert('Vui lòng chọn Kho!');
   const items = Array.from(document.querySelectorAll('#xkChiTiet tr')).map(tr => ({
     san_pham_id: tr.querySelector('.xk-sp').value, ncc_id: tr.querySelector('.xk-ncc').value,
     so_luong: +tr.querySelector('.xk-sl').value, don_gia: parseMoney(tr.querySelector('.xk-dg').value)
   })).filter(i => i.san_pham_id && i.ncc_id && i.so_luong > 0);
   if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
   for (const it of items) {
-    const { data: ton } = await sb.from('view_ton_kho').select('so_luong_ton').eq('san_pham_id', it.san_pham_id).eq('ncc_id', it.ncc_id).maybeSingle();
+    const { data: ton } = await sb.from('view_ton_kho').select('so_luong_ton').eq('san_pham_id', it.san_pham_id).eq('ncc_id', it.ncc_id).eq('kho_id', khoId).maybeSingle();
     if (it.so_luong > (ton?.so_luong_ton||0)) {
       const { data: sp } = await sb.from('san_pham').select('ten').eq('id', it.san_pham_id).single();
       const { data: ncc } = await sb.from('nha_cung_cap').select('ten').eq('id', it.ncc_id).single();
-      return alert(`❌ Vượt tồn!\nSP: ${sp.ten}\nNCC: ${ncc.ten}\nTồn: ${ton?.so_luong_ton||0}`);
+      const khoInfo = allKho.find(k => k.id === khoId);
+      return alert(`❌ Vượt tồn tại ${khoInfo?.ten||'kho này'}!\nSP: ${sp.ten}\nNCC: ${ncc.ten}\nTồn: ${ton?.so_luong_ton||0}`);
     }
   }
   const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
   const editId = xkEditId.value;
   const soTienThu = parseMoney(xkThuNgay.value);
-  // Cập nhật trạng thái thanh toán tự động
   let trangThai = xkThanhToan.value;
   if (soTienThu > 0) {
     if (soTienThu >= total) trangThai = 'da_thanh_toan';
     else trangThai = 'thanh_toan_mot_phan';
   }
-  const payload = { khach_hang_id: khId, ngay_xuat: xkNgay.value, tong_tien: total, trang_thai_thanh_toan: trangThai, ghi_chu: xkGhiChu.value, hinh_anh_hang: tempHangXuatImgs.length ? tempHangXuatImgs : null };
+  const payload = { khach_hang_id: khId, kho_id: khoId, ngay_xuat: xkNgay.value, tong_tien: total, trang_thai_thanh_toan: trangThai, ghi_chu: xkGhiChu.value, hinh_anh_hang: tempHangXuatImgs.length ? tempHangXuatImgs : null };
   let pxId = editId;
   if (editId) {
     await sb.from('chi_tiet_xuat').delete().eq('phieu_xuat_id', editId);
@@ -1496,16 +1598,12 @@ xuatKhoForm.onsubmit = async e => {
   const { error: e2 } = await sb.from('chi_tiet_xuat').insert(items.map(i=>({...i, phieu_xuat_id: pxId})));
   if (e2) return alert(e2.message);
   
-  // THU TIỀN NGAY
   if (soTienThu > 0 && !editId) {
     const { data: pxFull } = await sb.from('phieu_xuat').select('ma_phieu').eq('id', pxId).single();
     const { error: ttErr } = await sb.from('phieu_thanh_toan_kh').insert({
       ma_phieu: 'TTK'+Date.now().toString().slice(-8),
-      khach_hang_id: khId,
-      ngay_thanh_toan: xkNgay.value,
-      so_tien: soTienThu,
-      hinh_thuc: xkHinhThucThu.value,
-      noi_dung: xkNoiDungThu.value || `Thu tiền phiếu ${pxFull?.ma_phieu}`,
+      khach_hang_id: khId, ngay_thanh_toan: xkNgay.value, so_tien: soTienThu,
+      hinh_thuc: xkHinhThucThu.value, noi_dung: xkNoiDungThu.value || `Thu tiền phiếu ${pxFull?.ma_phieu}`,
       ghi_chu: `Thu ngay khi lập phiếu ${pxFull?.ma_phieu}`
     });
     if (ttErr) alert('⚠️ Lưu phiếu xuất thành công nhưng lỗi ghi nhận thu tiền: ' + ttErr.message);
@@ -1526,15 +1624,16 @@ async function deleteXuatKhoCurrent() {
 }
 
 async function loadXuatKho() {
-  const { data } = await sb.from('phieu_xuat').select('*, khach_hang(ten)').order('ngay_xuat',{ascending:false});
+  const { data } = await sb.from('phieu_xuat').select('*, khach_hang(ten), kho(ten)').order('ngay_xuat',{ascending:false});
   const statusMap = { chua_thanh_toan:'⚠️ Chưa TT', da_thanh_toan:'✅ Đã TT', thanh_toan_mot_phan:'💰 Một phần' };
-  const f = (data||[]).map(r => ({...r, kh_ten: r.khach_hang?.ten || '-', trang_thai: statusMap[r.trang_thai_thanh_toan] || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
+  const f = (data||[]).map(r => ({...r, kh_ten: r.khach_hang?.ten || '-', ten_kho: r.kho?.ten || '-', trang_thai: statusMap[r.trang_thai_thanh_toan] || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
   ExcelFilter.setRows('xuat_kho', f);
   const filtered = ExcelFilter.applyFilters('xuat_kho');
   xuatKhoTable.innerHTML = filtered.map(r => {
     const cls = r.trang_thai_thanh_toan==='chua_thanh_toan'?'bg-red-100 text-red-700':r.trang_thai_thanh_toan==='da_thanh_toan'?'bg-green-100 text-green-700':'bg-yellow-100 text-yellow-700';
     return `<tr class="border-t hover:bg-pink-50">
       <td class="p-2 font-mono">${r.ma_phieu}</td><td>${r.ngay_xuat}</td>
+      <td><span class="kho-badge">${r.ten_kho}</span></td>
       <td class="font-semibold">${r.kh_ten}</td>
       <td class="font-bold text-green-700">${fmt(r.tong_tien)}</td>
       <td><span class="badge ${cls}">${r.trang_thai}</span></td>
@@ -1542,17 +1641,19 @@ async function loadXuatKho() {
         <button onclick="viewXuatKho('${r.id}')" class="btn-action bg-purple-100 text-purple-700">👁️ Xem</button>
         <button onclick="openXuatKhoModal('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
       </td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có phiếu xuất</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có phiếu xuất</td></tr>';
 }
 
 async function viewXuatKho(id) {
-  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), chi_tiet_xuat(*, san_pham(ten, so_voi, phan_loai), nha_cung_cap(ten))').eq('id', id).single();
+  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), kho(ten), chi_tiet_xuat(*, san_pham(ten, so_voi, phan_loai), nha_cung_cap(ten))').eq('id', id).single();
   currentViewXuatId = id;
   const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
   viewXuatContent.innerHTML = `
     <div class="grid grid-cols-2 gap-2 text-sm mb-4">
       <div><b>Mã phiếu:</b> ${px.ma_phieu}</div><div><b>Ngày:</b> ${px.ngay_xuat}</div>
-      <div><b>Khách:</b> ${px.khach_hang?.ten||'-'}</div><div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai||'-'}</div>
+      <div><b>Kho:</b> <span class="kho-badge">${px.kho?.ten||'-'}</span></div>
+      <div><b>Khách:</b> ${px.khach_hang?.ten||'-'}</div>
+      <div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai||'-'}</div>
       <div class="col-span-2"><b>Địa chỉ:</b> ${px.khach_hang?.dia_chi||'-'}</div>
       <div><b>Thanh toán:</b> ${statusText[px.trang_thai_thanh_toan]||'-'}</div>
       <div class="col-span-2"><b>Ghi chú:</b> ${px.ghi_chu||'-'}</div>
@@ -1562,7 +1663,7 @@ async function viewXuatKho(id) {
       <tbody>${px.chi_tiet_xuat.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="p-2 text-pink-700">${i.nha_cung_cap?.ten||'-'}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(px.tong_tien)}</td></tr></tfoot>
     </table>
-    ${px.hinh_anh_hang?.length ? `<div class="grid grid-cols-3 gap-2">${px.hinh_anh_hang.map(u=>`<img src="${u}" class="view-img" onclick="showLightbox('${u}')">`).join('')}</div>` : ''}`;
+    ${px.hinh_anh_hang?.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${px.hinh_anh_hang.length}) - Click để xem, nút ⬇ để tải về</b><div class="grid grid-cols-3 gap-2">${px.hinh_anh_hang.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : ''}`;
   openModal('viewXuatModal');
 }
 
@@ -1574,14 +1675,15 @@ async function loadTonKho() {
   const filtered = ExcelFilter.applyFilters('ton_kho');
   tonKhoTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
     <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
+    <td><span class="kho-badge">${r.ten_kho||'-'}</span></td>
     <td class="text-pink-700 font-medium">${r.ten_ncc}</td>
     <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
     <td>${fmt(r.gia_nhap_cuoi)}</td><td>${fmt(r.gia_ban)}</td>
     <td class="text-pink-700 font-medium">${fmt((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0))}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+    || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
 }
 
-// ============ CÔNG NỢ NCC (CÓ IN SỔ + SỬA/XÓA/IN TỪNG PHIẾU) ============
+// ============ CÔNG NỢ NCC ============
 async function loadCongNoNCC() {
   const q = searchCNncc?.value || '';
   const { data } = await sb.from('view_cong_no_ncc').select('*');
@@ -1650,7 +1752,8 @@ async function renderLichSuNCC(nccId) {
       <td class="p-2 text-center space-x-1">
         <button type="button" onclick="suaPhieuTTNCC('${ls.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
         <button type="button" onclick="inPhieuTTNCC('${ls.id}')" class="btn-action bg-green-100 text-green-700">🖨️ In</button>
-        ${ls.hinh_anh ? `<button type="button" onclick="showLightbox('${ls.hinh_anh}')" class="btn-action bg-purple-100 text-purple-700">📷</button>` : ''}
+        <button type="button" onclick="deletePhieuTTNCC('${ls.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
+        ${ls.hinh_anh ? `<a href="${ls.hinh_anh}" download="${ls.hinh_anh.split('/').pop()}" target="_blank" class="btn-action bg-blue-100 text-blue-700">⬇️ Tải</a>` : ''}
       </td></tr>`;
   }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thanh toán</td></tr>';
 }
@@ -1746,12 +1849,11 @@ async function inPhieuTTNCC(id) {
 async function inSoCongNoNCC() {
   if (!currentTtNccId) return;
   const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', currentTtNccId).single();
-  const { data: phieuNhap } = await sb.from('phieu_nhap').select('ma_phieu, ngay_nhap, tong_tien').eq('ncc_id', currentTtNccId).order('ngay_nhap');
+  const { data: phieuNhap } = await sb.from('phieu_nhap').select('ma_phieu, ngay_nhap, tong_tien, kho(ten)').eq('ncc_id', currentTtNccId).order('ngay_nhap');
   const { data: phieuTT } = await sb.from('phieu_thanh_toan_ncc').select('ma_phieu, ngay_thanh_toan, so_tien, noi_dung').eq('ncc_id', currentTtNccId).order('ngay_thanh_toan');
   
-  // Gộp và sắp xếp theo ngày để tính số dư
   const events = [];
-  (phieuNhap||[]).forEach(p => events.push({ ngay: p.ngay_nhap, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Nhập kho: ${p.ma_phieu}` }));
+  (phieuNhap||[]).forEach(p => events.push({ ngay: p.ngay_nhap, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Nhập kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
   (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thanh toán: ${p.ma_phieu}` }));
   events.sort((a,b) => a.ngay.localeCompare(b.ngay) || a.loai.localeCompare(b.loai));
   
@@ -1814,7 +1916,7 @@ async function inSoCongNoNCC() {
 
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
-// ============ CÔNG NỢ KH (TƯƠNG TỰ NCC) ============
+// ============ CÔNG NỢ KH ============
 async function loadCongNoKH() {
   const q = searchCNkh?.value || '';
   const { data } = await sb.from('view_cong_no_kh').select('*');
@@ -1883,7 +1985,8 @@ async function renderLichSuKH(khId) {
       <td class="p-2 text-center space-x-1">
         <button type="button" onclick="suaPhieuTTKH('${ls.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button>
         <button type="button" onclick="inPhieuTTKH('${ls.id}')" class="btn-action bg-green-100 text-green-700">🖨️ In</button>
-        ${ls.hinh_anh ? `<button type="button" onclick="showLightbox('${ls.hinh_anh}')" class="btn-action bg-purple-100 text-purple-700">📷</button>` : ''}
+        <button type="button" onclick="deletePhieuTTKH('${ls.id}')" class="btn-action bg-red-100 text-red-700">🗑️ Xóa</button>
+        ${ls.hinh_anh ? `<a href="${ls.hinh_anh}" download="${ls.hinh_anh.split('/').pop()}" target="_blank" class="btn-action bg-blue-100 text-blue-700">⬇️ Tải</a>` : ''}
       </td></tr>`;
   }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thu tiền</td></tr>';
 }
@@ -1979,11 +2082,11 @@ async function inPhieuTTKH(id) {
 async function inSoCongNoKH() {
   if (!currentTtKhId) return;
   const { data: kh } = await sb.from('khach_hang').select('*').eq('id', currentTtKhId).single();
-  const { data: phieuXuat } = await sb.from('phieu_xuat').select('ma_phieu, ngay_xuat, tong_tien').eq('khach_hang_id', currentTtKhId).order('ngay_xuat');
+  const { data: phieuXuat } = await sb.from('phieu_xuat').select('ma_phieu, ngay_xuat, tong_tien, kho(ten)').eq('khach_hang_id', currentTtKhId).order('ngay_xuat');
   const { data: phieuTT } = await sb.from('phieu_thanh_toan_kh').select('ma_phieu, ngay_thanh_toan, so_tien, noi_dung').eq('khach_hang_id', currentTtKhId).order('ngay_thanh_toan');
   
   const events = [];
-  (phieuXuat||[]).forEach(p => events.push({ ngay: p.ngay_xuat, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Xuất kho: ${p.ma_phieu}` }));
+  (phieuXuat||[]).forEach(p => events.push({ ngay: p.ngay_xuat, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Xuất kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
   (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thu tiền: ${p.ma_phieu}` }));
   events.sort((a,b) => a.ngay.localeCompare(b.ngay) || a.loai.localeCompare(b.loai));
   
@@ -2121,7 +2224,7 @@ function buildPdfHtml(data, type) {
         <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
         <div style="font-size:11px;color:#666;">Hotline: 0909 123 456</div>
       </div>
-      <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay}</span></h2>
+      <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay} - Kho: ${data.ten_kho||'-'}</span></h2>
       <div style="background:#fdf2f8;padding:10px;border-radius:6px;margin:12px 0;font-size:13px;">
         <b style="color:#be185d;">${partnerLabel}:</b> ${partnerName||'-'}<br>
         <b>Điện thoại:</b> ${partnerPhone||'-'} | <b>Địa chỉ:</b> ${partnerAddr||'-'}
@@ -2162,15 +2265,15 @@ async function exportPdf(html, filename) {
 }
 
 async function printNhapKho() {
-  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten, so_dien_thoai, dia_chi), chi_tiet_nhap(*, san_pham(ten, so_voi))').eq('id', currentViewNhapId).single();
+  const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten, so_dien_thoai, dia_chi), kho(ten), chi_tiet_nhap(*, san_pham(ten, so_voi))').eq('id', currentViewNhapId).single();
   const items = pn.chi_tiet_nhap.map(i => ({ ...i, ncc_ten: pn.nha_cung_cap?.ten }));
-  await exportPdf(buildPdfHtml({ ma_phieu: pn.ma_phieu, ngay: pn.ngay_nhap, ncc_ten: pn.nha_cung_cap?.ten, ncc_sdt: pn.nha_cung_cap?.so_dien_thoai, ncc_dc: pn.nha_cung_cap?.dia_chi, tong_tien: pn.tong_tien, ghi_chu: pn.ghi_chu, items }, 'nhap'), `PhieuNhap_${pn.ma_phieu}.pdf`);
+  await exportPdf(buildPdfHtml({ ma_phieu: pn.ma_phieu, ngay: pn.ngay_nhap, ten_kho: pn.kho?.ten, ncc_ten: pn.nha_cung_cap?.ten, ncc_sdt: pn.nha_cung_cap?.so_dien_thoai, ncc_dc: pn.nha_cung_cap?.dia_chi, tong_tien: pn.tong_tien, ghi_chu: pn.ghi_chu, items }, 'nhap'), `PhieuNhap_${pn.ma_phieu}.pdf`);
 }
 
 async function printXuatKho() {
-  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai, dia_chi), chi_tiet_xuat(*, san_pham(ten, so_voi), nha_cung_cap(ten))').eq('id', currentViewXuatId).single();
+  const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai, dia_chi), kho(ten), chi_tiet_xuat(*, san_pham(ten, so_voi), nha_cung_cap(ten))').eq('id', currentViewXuatId).single();
   const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
-  await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
+  await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, ten_kho: px.kho?.ten, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
 
 // ============ KHỞI ĐỘNG ============
@@ -2189,11 +2292,11 @@ document.addEventListener('click', e => {
     const tableId = icon.dataset.table;
     const colId = icon.dataset.col;
     const config = {
-      dashboard: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_ncc: { fn: r => r.ten_ncc || '-' }, so_voi: { fn: r => r.so_voi }, phan_loai: { fn: r => r.phan_loai || '-' }, so_luong_ton: { fn: r => r.so_luong_ton_str } },
+      dashboard: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho || '-' }, ten_ncc: { fn: r => r.ten_ncc || '-' }, so_voi: { fn: r => r.so_voi }, phan_loai: { fn: r => r.phan_loai || '-' }, so_luong_ton: { fn: r => r.so_luong_ton_str } },
       san_pham: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, so_voi: { fn: r => r.so_voi_str }, phan_loai: { fn: r => r.phan_loai || '-' }, so_luong_ton: { fn: r => r.so_luong_ton_str } },
-      nhap_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_nhap: { fn: r => r.ngay_nhap }, ncc_ten: { fn: r => r.ncc_ten }, tong_tien: { fn: r => r.tong_tien_str } },
-      xuat_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_xuat: { fn: r => r.ngay_xuat }, kh_ten: { fn: r => r.kh_ten }, tong_tien: { fn: r => r.tong_tien_str }, trang_thai: { fn: r => r.trang_thai } },
-      ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, gia_ban: { fn: r => r.gia_ban_str }, thanh_tien: { fn: r => r.thanh_tien } },
+      nhap_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_nhap: { fn: r => r.ngay_nhap }, ten_kho: { fn: r => r.ten_kho }, ncc_ten: { fn: r => r.ncc_ten }, tong_tien: { fn: r => r.tong_tien_str } },
+      xuat_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_xuat: { fn: r => r.ngay_xuat }, ten_kho: { fn: r => r.ten_kho }, kh_ten: { fn: r => r.kh_ten }, tong_tien: { fn: r => r.tong_tien_str }, trang_thai: { fn: r => r.trang_thai } },
+      ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, gia_ban: { fn: r => r.gia_ban_str }, thanh_tien: { fn: r => r.thanh_tien } },
       cong_no_ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_nhap: { fn: r => r.tong_nhap_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
       cong_no_kh: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
       ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } },
