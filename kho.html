@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.2</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -79,7 +79,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v13.2 - Đa kho</p>
+      <p class="text-xs text-pink-200">Quản lý v13.3 - Đa kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -98,7 +98,7 @@
   <main class="flex-1 ml-64 p-6">
     <!-- KHO SELECTOR -->
     <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
-      <label class="font-bold text-pink-900">🏪 Kho đang làm việc:</label>
+      <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
       <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" 
         class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400">
       </select>
@@ -119,7 +119,7 @@
       </div>
       <div class="card p-5">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC</h3>
+          <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC <span id="dashKhoLabel" class="text-xs font-normal text-gray-500"></span></h3>
           <input id="searchDashboard" onkeyup="loadDashboardTable()" placeholder="🔍 Tìm kiếm..." class="p-2 border rounded-lg w-64">
         </div>
         <div id="filterBar-dashboard" class="filter-bar"></div>
@@ -138,10 +138,10 @@
       </div>
     </div>
 
-    <!-- SẢN PHẨM -->
+    <!-- SẢN PHẨM (KHÔNG HIỂN THỊ KHO) -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(trùng = Tên + Số vòi)</span></h2>
+        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho, trùng = Tên + Số vòi)</span></h2>
         <button onclick="openSanPhamModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm sản phẩm</button>
       </div>
       <div class="card p-4">
@@ -790,9 +790,10 @@ let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
 let currentTtNccId = null, currentTtKhId = null;
 let allKho = [];
-let currentKhoId = null;
+// ✅ SỬA: Mặc định = 'all' (tất cả kho)
+let currentKhoId = 'all';
 
-// ============ WATERMARK 3 DÒNG (CHỈ CHO CAMERA) ============
+// ============ WATERMARK 3 DÒNG ============
 async function addWatermark(file, khoTen) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -800,34 +801,26 @@ async function addWatermark(file, khoTen) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
+        canvas.width = img.width; canvas.height = img.height;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
-        
         const now = new Date();
         const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        
         const lines = [timeStr, dateStr, khoTen || 'KHO'];
         const fontSize = Math.max(28, Math.floor(img.width / 35));
         ctx.font = `bold ${fontSize}px Arial`;
-        ctx.fillStyle = 'white';
-        ctx.strokeStyle = 'black';
+        ctx.fillStyle = 'white'; ctx.strokeStyle = 'black';
         ctx.lineWidth = fontSize / 6;
-        ctx.textBaseline = 'bottom';
-        ctx.textAlign = 'left';
-        
+        ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
         const padding = fontSize * 0.8;
         const lineHeight = fontSize * 1.2;
         const startY = canvas.height - padding;
-        
         lines.forEach((line, idx) => {
           const y = startY - (lines.length - 1 - idx) * lineHeight;
           ctx.strokeText(line, padding, y);
           ctx.fillText(line, padding, y);
         });
-        
         canvas.toBlob((blob) => {
           if (blob) resolve(new File([blob], file.name, { type: 'image/jpeg' }));
           else reject(new Error('Không thể tạo watermark'));
@@ -841,32 +834,23 @@ async function addWatermark(file, khoTen) {
   });
 }
 
-// Download ảnh
 function downloadImage(url, filename) {
   const a = document.createElement('a');
-  a.href = url;
-  a.download = filename || 'image.jpg';
-  a.target = '_blank';
-  document.body.appendChild(a);
-  a.click();
+  a.href = url; a.download = filename || 'image.jpg'; a.target = '_blank';
+  document.body.appendChild(a); a.click();
   setTimeout(() => document.body.removeChild(a), 100);
 }
 
-// ============ UPLOAD ẢNH (CÓ WATERMARK TÙY CHỌN) ============
+// ============ UPLOAD ẢNH ============
 async function uploadImage(file, folder, withWatermark = false) {
   let processedFile = await compressImage(file, 1024);
-  
   if (withWatermark) {
     const khoInfo = allKho.find(k => k.id === currentKhoId);
     if (khoInfo) {
-      try {
-        processedFile = await addWatermark(processedFile, khoInfo.ten);
-      } catch(err) {
-        console.warn('Lỗi watermark, dùng ảnh gốc:', err);
-      }
+      try { processedFile = await addWatermark(processedFile, khoInfo.ten); }
+      catch(err) { console.warn('Lỗi watermark:', err); }
     }
   }
-  
   const ext = (file.name.split('.').pop()||'jpg').toLowerCase();
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
   const { error } = await sb.storage.from('anh-lan-ho-diep').upload(path, processedFile, { contentType: 'image/jpeg', upsert: true });
@@ -944,7 +928,6 @@ async function handleMultipleImages(input, previewId, type, withWatermark = fals
   statusMsg.className = 'text-sm text-gray-500 italic';
   statusMsg.textContent = `⏳ Đang upload ${files.length} ảnh` + (withWatermark ? ' (có watermark)...' : '...');
   preview.appendChild(statusMsg);
-  
   for (const file of files) {
     try {
       const url = await uploadImage(file, type, withWatermark);
@@ -998,36 +981,53 @@ async function initComboboxes() {
   allKH = k.data||[]; 
   allSP = s.data||[];
   allKho = khoData.data||[];
-  
-  if (!currentKhoId) {
-    const khoLoi = allKho.find(k => k.ten.includes('BÍCH LỢI'));
-    currentKhoId = khoLoi?.id || allKho[0]?.id;
-  }
   renderKhoDropdowns();
 }
 
-// ✅ SỬA: Render TẤT CẢ dropdown kho (header + modal nhập + modal xuất)
+// ✅ SỬA: Thêm option "Tất cả kho"
 function renderKhoDropdowns() {
   const dropdownIds = ['currentKhoSelect', 'nkKho', 'xkKho'];
   dropdownIds.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    const currentValue = el.value || currentKhoId;
-    el.innerHTML = allKho.map(k => 
-      `<option value="${k.id}" ${k.id === (currentValue || currentKhoId) ? 'selected' : ''}>${k.ten}</option>`
-    ).join('');
+    
     if (id === 'currentKhoSelect') {
-      const currentKho = allKho.find(k => k.id === (currentValue || currentKhoId));
+      // Dropdown header: có option "Tất cả kho"
+      const currentValue = el.value || currentKhoId;
+      el.innerHTML = `<option value="all">🌐 Tất cả kho</option>` + 
+        allKho.map(k => `<option value="${k.id}" ${k.id === currentValue ? 'selected' : ''}>${k.ten}</option>`).join('');
       const badge = document.getElementById('currentKhoBadge');
-      if (badge) badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
+      if (badge) {
+        if (currentValue === 'all') badge.textContent = '🌐 Tất cả kho';
+        else {
+          const currentKho = allKho.find(k => k.id === currentValue);
+          badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
+        }
+      }
+    } else {
+      // Dropdown trong modal nhập/xuất: chỉ hiện các kho cụ thể
+      const currentValue = el.value || currentKhoId;
+      el.innerHTML = allKho.map(k => 
+        `<option value="${k.id}" ${k.id === (currentValue === 'all' ? allKho[0]?.id : currentValue) ? 'selected' : ''}>${k.ten}</option>`
+      ).join('');
     }
   });
+  
+  // Cập nhật label trong tab Tổng quan
+  const dashLabel = document.getElementById('dashKhoLabel');
+  if (dashLabel) {
+    if (currentKhoId === 'all') dashLabel.textContent = '(Tất cả kho)';
+    else {
+      const kho = allKho.find(k => k.id === currentKhoId);
+      dashLabel.textContent = kho ? `(${kho.ten})` : '';
+    }
+  }
 }
 
-// ✅ SỬA: Đồng bộ tất cả dropdown khi đổi kho
 function changeCurrentKho(khoId) {
   currentKhoId = khoId;
   renderKhoDropdowns();
+  // Reload tab đang active
   const activeTab = document.querySelector('.tab-content.active')?.id;
   if (activeTab) {
     const el = document.querySelector(`[onclick*="'${activeTab}'"]`);
@@ -1075,7 +1075,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.combobox-container')) document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
 });
 
-// ============ MÃ SP + TÌM TÊN SP (LOGIC TRÙNG MỚI: TÊN + SỐ VÒI) ============
+// ============ MÃ SP + TÌM TÊN SP ============
 async function generateSPCode() {
   const { data } = await sb.from('san_pham').select('ma');
   let max = 0;
@@ -1086,21 +1086,13 @@ async function generateSPCode() {
 function checkDuplicateSP(ten, soVoi, editId) {
   const upperTen = ten.toUpperCase();
   const currentSoVoi = +soVoi;
-  return allSP.some(sp => 
-    sp.ten.toUpperCase() === upperTen && 
-    (sp.so_voi || 1) === currentSoVoi && 
-    sp.id !== editId
-  );
+  return allSP.some(sp => sp.ten.toUpperCase() === upperTen && (sp.so_voi || 1) === currentSoVoi && sp.id !== editId);
 }
 
 function checkSameNameOnly(ten, soVoi, editId) {
   const upperTen = ten.toUpperCase();
   const currentSoVoi = +soVoi;
-  return allSP.some(sp => 
-    sp.ten.toUpperCase() === upperTen && 
-    (sp.so_voi || 1) !== currentSoVoi && 
-    sp.id !== editId
-  );
+  return allSP.some(sp => sp.ten.toUpperCase() === upperTen && (sp.so_voi || 1) !== currentSoVoi && sp.id !== editId);
 }
 
 function renderSPTenCombobox() {
@@ -1108,12 +1100,7 @@ function renderSPTenCombobox() {
         warning = document.getElementById('spTenWarning'), info = document.getElementById('spTenInfo');
   const val = input.value.trim(), nval = removeDiacritics(val);
   const currentSoVoi = spSoVoi.value;
-  if (!nval) { 
-    list.classList.remove('active'); 
-    warning.classList.add('hidden'); 
-    info.classList.add('hidden');
-    return; 
-  }
+  if (!nval) { list.classList.remove('active'); warning.classList.add('hidden'); info.classList.add('hidden'); return; }
   const editId = spId.value;
   const dup = checkDuplicateSP(val, currentSoVoi, editId);
   const sameNameOnly = checkSameNameOnly(val, currentSoVoi, editId);
@@ -1131,18 +1118,13 @@ function renderSPTenCombobox() {
       <div class="text-xs text-gray-400">🌿 ${sp.so_voi||1} vòi | ${sp.phan_loai||'-'}</div></div>`;
   });
   if (!html) html = '<div class="combobox-item text-gray-400">✨ Tên mới - sẽ tạo SP mới</div>';
-  list.innerHTML = html; 
-  list.classList.add('active');
+  list.innerHTML = html; list.classList.add('active');
 }
 
 function selectSPTen(ten, soVoi, phanLoai) {
-  spTen.value = ten; 
-  spSoVoi.value = soVoi; 
-  spPhanLoai.value = phanLoai;
-  spTenList.classList.remove('active'); 
-  spTenWarning.classList.add('hidden');
-  spTenInfo.classList.add('hidden');
-  spTen.classList.remove('warning-duplicate');
+  spTen.value = ten; spSoVoi.value = soVoi; spPhanLoai.value = phanLoai;
+  spTenList.classList.remove('active'); spTenWarning.classList.add('hidden');
+  spTenInfo.classList.add('hidden'); spTen.classList.remove('warning-duplicate');
 }
 
 spTen.addEventListener('input', renderSPTenCombobox);
@@ -1150,173 +1132,45 @@ spTen.addEventListener('focus', renderSPTenCombobox);
 spTen.addEventListener('blur', () => setTimeout(() => spTenList.classList.remove('active'), 200));
 spSoVoi.addEventListener('change', () => { if (spTen.value.trim()) renderSPTenCombobox(); });
 
-async function openSanPhamModal() {
-  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
-  spModalTitle.textContent = '🌺 Thêm sản phẩm'; 
-  spTenWarning.classList.add('hidden');
-  spTenInfo.classList.add('hidden');
-  openModal('sanPhamModal');
-}
-
-async function editSanPham(id) {
-  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
-  if (!data) return;
-  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
-  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
-  spModalTitle.textContent = '✏️ Sửa sản phẩm'; 
-  spTenWarning.classList.add('hidden');
-  spTenInfo.classList.add('hidden');
-  openModal('sanPhamModal');
-}
-
-sanPhamForm.onsubmit = async e => {
-  e.preventDefault();
-  const upperTen = toUpper(spTen.value), editId = spId.value;
-  const currentSoVoi = +spSoVoi.value;
-  if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
-    alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!\n\n💡 Mỗi tên sản phẩm có thể có nhiều loại vòi khác nhau.`); 
-    spTen.focus(); 
-    return; 
-  }
-  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
-  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
-  if (error) return alert('Lỗi: ' + error.message);
-  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
-};
-
-// ============ EXCEL FILTER SYSTEM ============
-const ExcelFilter = {
-  state: {},
-  rawRows: {},
-  init(tableId) { if (!this.state[tableId]) this.state[tableId] = {}; if (!this.rawRows[tableId]) this.rawRows[tableId] = []; },
-  setRows(tableId, rows) { this.init(tableId); this.rawRows[tableId] = rows; },
-  getUniqueValues(tableId, colId, getValueFn) {
-    const rows = this.rawRows[tableId] || [];
-    const values = new Set();
-    rows.forEach(r => { const v = getValueFn ? getValueFn(r) : r[colId]; if (v !== null && v !== undefined && v !== '') values.add(String(v)); });
-    return Array.from(values).sort();
-  },
-  getActiveFilters(tableId) { return this.state[tableId] || {}; },
-  setFilter(tableId, colId, values) {
-    this.init(tableId);
-    if (values.length === 0) delete this.state[tableId][colId];
-    else this.state[tableId][colId] = new Set(values);
-    this.renderFilterBar(tableId);
-    this.updateFilterIcons(tableId);
-  },
-  clearFilter(tableId, colId) { if (this.state[tableId]) delete this.state[tableId][colId]; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
-  clearAllFilters(tableId) { this.state[tableId] = {}; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
-  applyFilters(tableId) {
-    const filters = this.getActiveFilters(tableId);
-    const rows = this.rawRows[tableId] || [];
-    const filterKeys = Object.keys(filters);
-    if (filterKeys.length === 0) return rows;
-    return rows.filter(r => filterKeys.every(colId => { const sv = filters[colId]; return sv.has(String(r[colId] ?? '')); }));
-  },
-  updateFilterIcons(tableId) {
-    const filters = this.getActiveFilters(tableId);
-    document.querySelectorAll(`.filter-icon[data-table="${tableId}"]`).forEach(icon => {
-      const colId = icon.dataset.col;
-      const count = filters[colId]?.size || 0;
-      icon.classList.toggle('active', count > 0);
-      icon.innerHTML = count > 0 ? `🔽<span class="filter-badge">${count}</span>` : '🔽';
-    });
-  },
-  renderFilterBar(tableId) {
-    const bar = document.getElementById(`filterBar-${tableId}`);
-    if (!bar) return;
-    const filters = this.getActiveFilters(tableId);
-    const keys = Object.keys(filters);
-    if (keys.length === 0) { bar.classList.remove('active'); bar.innerHTML = ''; return; }
-    bar.classList.add('active');
-    let html = '<span class="text-pink-700 font-semibold">🎯 Đang lọc:</span>';
-    keys.forEach(colId => {
-      const count = filters[colId].size;
-      html += `<span class="filter-tag"><b>${colId}:</b> ${count} giá trị <button onclick="ExcelFilter.clearFilter('${tableId}','${colId}'); refreshCurrentTable('${tableId}')">✕</button></span>`;
-    });
-    html += `<button class="filter-clear-all" onclick="ExcelFilter.clearAllFilters('${tableId}'); refreshCurrentTable('${tableId}')">✕ Bỏ tất cả</button>`;
-    bar.innerHTML = html;
-  },
-  showDropdown(tableId, colId, iconEl, getValueFn, formatFn) {
-    document.querySelectorAll('.excel-filter-dropdown.active').forEach(d => d.remove());
-    const uniqueValues = this.getUniqueValues(tableId, colId, getValueFn);
-    const currentFilters = this.getActiveFilters(tableId);
-    const selectedValues = currentFilters[colId] || new Set(uniqueValues.map(String));
-    const dropdown = document.createElement('div');
-    dropdown.className = 'excel-filter-dropdown active';
-    dropdown.style.position = 'absolute';
-    dropdown.innerHTML = `
-      <div class="excel-filter-header"><b>${colId}</b> <span class="text-xs text-gray-500">${uniqueValues.length} giá trị</span></div>
-      <input type="text" class="excel-filter-search" placeholder="🔍 Tìm trong danh sách...">
-      <div class="excel-filter-actions">
-        <button class="btn-select-all">✓ Chọn tất cả</button>
-        <button class="btn-deselect-all">✗ Bỏ chọn</button>
-      </div>
-      <div class="excel-filter-list"></div>
-      <div class="excel-filter-footer">
-        <button class="btn-cancel-filter">Hủy</button>
-        <button class="btn-apply-filter">Áp dụng</button>
-      </div>`;
-    const rect = iconEl.getBoundingClientRect();
-    const scrollY = window.scrollY, scrollX = window.scrollX;
-    dropdown.style.left = (rect.left + scrollX) + 'px';
-    dropdown.style.top = (rect.bottom + scrollY + 4) + 'px';
-    document.body.appendChild(dropdown);
-    const listEl = dropdown.querySelector('.excel-filter-list');
-    const searchEl = dropdown.querySelector('.excel-filter-search');
-    const renderItems = (filterText = '') => {
-      const ft = filterText.toLowerCase();
-      const filtered = uniqueValues.filter(v => v.toLowerCase().includes(ft));
-      listEl.innerHTML = filtered.map(v => {
-        const isSelected = selectedValues.has(v);
-        const display = formatFn ? formatFn(v) : v;
-        return `<label class="excel-filter-item"><input type="checkbox" ${isSelected ? 'checked' : ''} data-value="${v.replace(/"/g,'&quot;')}"><span>${display}</span></label>`;
-      }).join('') || '<div class="p-3 text-center text-gray-400 text-sm">Không tìm thấy</div>';
-    };
-    renderItems();
-    searchEl.addEventListener('input', e => renderItems(e.target.value));
-    searchEl.focus();
-    dropdown.querySelector('.btn-select-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
-    dropdown.querySelector('.btn-deselect-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
-    dropdown.querySelector('.btn-cancel-filter').onclick = () => dropdown.remove();
-    dropdown.querySelector('.btn-apply-filter').onclick = () => {
-      const newValues = Array.from(listEl.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.dataset.value);
-      this.setFilter(tableId, colId, newValues);
-      dropdown.remove();
-      refreshCurrentTable(tableId);
-    };
-    setTimeout(() => {
-      document.addEventListener('click', function closeDropdown(e) {
-        if (!dropdown.contains(e.target) && e.target !== iconEl) { dropdown.remove(); document.removeEventListener('click', closeDropdown); }
-      });
-    }, 0);
-  }
-};
-
-function refreshCurrentTable(tableId) {
-  const refreshers = {
-    dashboard: loadDashboardTable, san_pham: loadSanPham, nhap_kho: loadNhapKho, xuat_kho: loadXuatKho,
-    ton_kho: loadTonKho, cong_no_ncc: loadCongNoNCC, cong_no_kh: loadCongNoKH, ncc: loadNCC, khach_hang: loadKH
-  };
-  if (refreshers[tableId]) refreshers[tableId]();
-}
-
-// ============ TỔNG QUAN ============
+// ============ TỔNG QUAN (LỌC THEO KHO + ẨN TỒN = 0) ============
 async function loadDashboard() {
-  const { data: inv } = await sb.from('view_ton_theo_san_pham').select('*');
-  statProducts.textContent = inv?.length||0;
-  statStock.textContent = inv?.reduce((s,r)=>s+(r.so_luong_ton||0),0)||0;
-  statLow.textContent = (inv?.filter(r=>r.trang_thai_ton==='sap_het')||[]).length;
   const month = new Date().toISOString().slice(0,7);
-  const { data: outs } = await sb.from('phieu_xuat').select('tong_tien').gte('ngay_xuat', month+'-01');
+  
+  // Load dữ liệu tồn kho
+  const { data: invAll } = await sb.from('view_ton_kho').select('*');
+  
+  // ✅ SỬA: Filter theo kho đang chọn + ẩn tồn = 0
+  let invFiltered = (invAll || []).filter(r => (r.so_luong_ton || 0) > 0);
+  if (currentKhoId !== 'all') {
+    invFiltered = invFiltered.filter(r => r.kho_id === currentKhoId);
+  }
+  
+  // Stats dựa trên dữ liệu đã filter
+  const uniqueSP = new Set(invFiltered.map(r => r.san_pham_id));
+  statProducts.textContent = uniqueSP.size;
+  statStock.textContent = invFiltered.reduce((s,r)=>s+(r.so_luong_ton||0),0)||0;
+  statLow.textContent = (invFiltered.filter(r=>r.trang_thai_ton==='sap_het')||[]).length;
+  
+  // Doanh thu tháng: nếu chọn kho cụ thể thì filter theo kho
+  let outsQuery = sb.from('phieu_xuat').select('tong_tien').gte('ngay_xuat', month+'-01');
+  if (currentKhoId !== 'all') outsQuery = outsQuery.eq('kho_id', currentKhoId);
+  const { data: outs } = await outsQuery;
   statRevenue.textContent = fmt(outs?.reduce((s,r)=>s+(r.tong_tien||0),0)||0);
-  loadDashboardTable();
+  
+  loadDashboardTable(invFiltered);
 }
 
-async function loadDashboardTable() {
+async function loadDashboardTable(invData = null) {
   const q = searchDashboard.value || '';
-  const { data } = await sb.from('view_ton_kho').select('*');
-  let f = (data||[]).map(r => ({...r, so_voi: String(r.so_voi || 1) + ' vòi', so_luong_ton_str: String(r.so_luong_ton || 0)}));
+  
+  // Nếu không có data truyền vào, load lại
+  if (!invData) {
+    const { data: invAll } = await sb.from('view_ton_kho').select('*');
+    invData = (invAll || []).filter(r => (r.so_luong_ton || 0) > 0);
+    if (currentKhoId !== 'all') invData = invData.filter(r => r.kho_id === currentKhoId);
+  }
+  
+  let f = invData.map(r => ({...r, so_voi: String(r.so_voi || 1) + ' vòi', so_luong_ton_str: String(r.so_luong_ton || 0)}));
   if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq) || removeDiacritics(r.ten_kho||'').includes(nq)); }
   f.sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
   ExcelFilter.setRows('dashboard', f);
@@ -1327,10 +1181,10 @@ async function loadDashboardTable() {
     <td class="text-pink-700 font-medium">${r.ten_ncc}</td><td class="text-center">${r.so_voi}</td>
     <td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
     <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có sản phẩm nào trong kho này</td></tr>';
 }
 
-// ============ SẢN PHẨM ============
+// ============ SẢN PHẨM (TỔNG TỒN TẤT CẢ KHO, KHÔNG HIỂN THỊ KHO) ============
 async function loadSanPham() {
   const q = searchSanPham.value || '';
   const { data } = await sb.from('view_ton_theo_san_pham').select('*');
@@ -1343,7 +1197,7 @@ async function loadSanPham() {
     <td class="p-2 font-mono">${r.ma}</td><td class="font-semibold">${r.ten}</td>
     <td class="text-center">${r.so_voi_str}</td><td><span class="badge bg-pink-100 text-pink-700">${r.phan_loai||'-'}</span></td>
     <td class="font-bold text-lg ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-    <td class="space-x-1"><button onclick="viewSanPhamDetail('${r.id}')" class="btn-action bg-blue-100 text-blue-700">👁️ NCC</button>
+    <td class="space-x-1"><button onclick="viewSanPhamDetail('${r.id}')" class="btn-action bg-blue-100 text-blue-700">👁️ Chi tiết</button>
     <button onclick="editSanPham('${r.id}')" class="btn-action bg-yellow-100 text-yellow-700">✏️</button></td></tr>`).join('')
     || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Chưa có sản phẩm</td></tr>';
 }
@@ -1357,6 +1211,37 @@ async function viewSanPhamDetail(spId) {
   alert(msg);
 }
 
+async function openSanPhamModal() {
+  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
+  spModalTitle.textContent = '🌺 Thêm sản phẩm'; 
+  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+async function editSanPham(id) {
+  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
+  if (!data) return;
+  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
+  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
+  spModalTitle.textContent = '✏️ Sửa sản phẩm'; 
+  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+sanPhamForm.onsubmit = async e => {
+  e.preventDefault();
+  const upperTen = toUpper(spTen.value), editId = spId.value;
+  const currentSoVoi = +spSoVoi.value;
+  if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
+    alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!\n\n💡 Mỗi tên sản phẩm có thể có nhiều loại vòi khác nhau.`); 
+    spTen.focus(); return; 
+  }
+  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
+  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
+  if (error) return alert('Lỗi: ' + error.message);
+  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
+};
+
 // ============ NHẬP KHO ============
 async function openNhapKhoModal(editId = null) {
   await initComboboxes();
@@ -1364,7 +1249,6 @@ async function openNhapKhoModal(editId = null) {
   nkChiTiet.innerHTML=''; nkTongTien.textContent='0đ'; nkNgay.value=now();
   nkNCCId.value=''; nkNCCInput.value=''; nkEditId.value=editId||'';
   nkThanhToanNgay.value=''; nkNoiDungTT.value='';
-  // ✅ XÓA: nkKho.value = currentKhoId; (vì renderKhoDropdowns đã xử lý)
   nkTitle.textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
   nkDeleteBtn.classList.toggle('hidden', !editId);
   tempXeImg=null; tempHangNhapImgs=[];
@@ -1437,7 +1321,7 @@ nhapKhoForm.onsubmit = async e => {
   const nccId = nkNCCId.value;
   const khoId = nkKho.value || currentKhoId;
   if (!nccId) return alert('Vui lòng chọn Nhà cung cấp!');
-  if (!khoId) return alert('Vui lòng chọn Kho!');
+  if (!khoId || khoId === 'all') return alert('Vui lòng chọn Kho cụ thể!');
   const items = Array.from(document.querySelectorAll('#nkChiTiet tr')).map(tr => ({
     san_pham_id: tr.querySelector('.nk-sp').value, so_luong: +tr.querySelector('.nk-sl').value, don_gia: parseMoney(tr.querySelector('.nk-dg').value)
   })).filter(i => i.san_pham_id && i.so_luong > 0);
@@ -1462,7 +1346,6 @@ nhapKhoForm.onsubmit = async e => {
     if (ex) await sb.from('san_pham_ncc').update({ gia_nhap_cuoi: it.don_gia }).eq('id', ex.id);
     else await sb.from('san_pham_ncc').insert({ san_pham_id: it.san_pham_id, ncc_id: nccId, gia_nhap_cuoi: it.don_gia, gia_ban: 0 });
   }
-  
   const soTienTT = parseMoney(nkThanhToanNgay.value);
   if (soTienTT > 0 && !editId) {
     const { data: pnFull } = await sb.from('phieu_nhap').select('ma_phieu').eq('id', pnId).single();
@@ -1477,7 +1360,6 @@ nhapKhoForm.onsubmit = async e => {
   } else {
     alert('✅ Đã lưu phiếu');
   }
-  
   closeModal('nhapKhoModal'); loadNhapKho();
 };
 
@@ -1534,7 +1416,6 @@ async function openXuatKhoModal(editId = null) {
   xkChiTiet.innerHTML=''; xkTongTien.textContent='0đ'; xkNgay.value=now();
   xkKHId.value=''; xkKHInput.value=''; xkSDT.value=''; xkDiaChi.value='';
   xkThuNgay.value=''; xkNoiDungThu.value='';
-  // ✅ XÓA: xkKho.value = currentKhoId; (vì renderKhoDropdowns đã xử lý)
   xkEditId.value = editId||'';
   xkTitle.textContent = editId ? '✏️ Sửa phiếu xuất' : '📤 Lập phiếu xuất';
   xkDeleteBtn.classList.toggle('hidden', !editId);
@@ -1560,7 +1441,7 @@ async function loadXuatKhoToEdit(id) {
 
 async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
   const khoId = xkKho.value || currentKhoId;
-  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', khoId);
+  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', khoId === 'all' ? (allKho[0]?.id || '') : khoId);
   const tr = document.createElement('tr'); tr.className='border-b';
   const spMap = {};
   inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
@@ -1626,7 +1507,7 @@ xuatKhoForm.onsubmit = async e => {
   const khId = xkKHId.value;
   const khoId = xkKho.value || currentKhoId;
   if (!khId) return alert('Vui lòng chọn Khách hàng!');
-  if (!khoId) return alert('Vui lòng chọn Kho!');
+  if (!khoId || khoId === 'all') return alert('Vui lòng chọn Kho cụ thể!');
   const items = Array.from(document.querySelectorAll('#xkChiTiet tr')).map(tr => ({
     san_pham_id: tr.querySelector('.xk-sp').value, ncc_id: tr.querySelector('.xk-ncc').value,
     so_luong: +tr.querySelector('.xk-sl').value, don_gia: parseMoney(tr.querySelector('.xk-dg').value)
@@ -1661,7 +1542,6 @@ xuatKhoForm.onsubmit = async e => {
   }
   const { error: e2 } = await sb.from('chi_tiet_xuat').insert(items.map(i=>({...i, phieu_xuat_id: pxId})));
   if (e2) return alert(e2.message);
-  
   if (soTienThu > 0 && !editId) {
     const { data: pxFull } = await sb.from('phieu_xuat').select('ma_phieu').eq('id', pxId).single();
     const { error: ttErr } = await sb.from('phieu_thanh_toan_kh').insert({
@@ -1675,7 +1555,6 @@ xuatKhoForm.onsubmit = async e => {
   } else {
     alert('✅ Đã lưu phiếu');
   }
-  
   closeModal('xuatKhoModal'); loadXuatKho();
 };
 
@@ -1734,7 +1613,9 @@ async function viewXuatKho(id) {
 // ============ TỒN KHO ============
 async function loadTonKho() {
   const { data } = await sb.from('view_ton_kho').select('*');
-  const f = (data||[]).map(r => ({...r, thanh_tien: fmtNum((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0)), gia_nhap_cuoi_str: fmtNum(r.gia_nhap_cuoi||0), gia_ban_str: fmtNum(r.gia_ban||0), so_luong_ton_str: String(r.so_luong_ton||0)})).sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
+  const f = (data||[]).filter(r => (r.so_luong_ton || 0) > 0)
+    .map(r => ({...r, thanh_tien: fmtNum((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0)), gia_nhap_cuoi_str: fmtNum(r.gia_nhap_cuoi||0), gia_ban_str: fmtNum(r.gia_ban||0), so_luong_ton_str: String(r.so_luong_ton||0)}))
+    .sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
   ExcelFilter.setRows('ton_kho', f);
   const filtered = ExcelFilter.applyFilters('ton_kho');
   tonKhoTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
@@ -2257,6 +2138,121 @@ khForm.onsubmit = async e => {
   if (error) return alert(error.message);
   closeModal('khModal'); loadKH(); await initComboboxes();
 };
+
+// ============ EXCEL FILTER SYSTEM ============
+const ExcelFilter = {
+  state: {}, rawRows: {},
+  init(tableId) { if (!this.state[tableId]) this.state[tableId] = {}; if (!this.rawRows[tableId]) this.rawRows[tableId] = []; },
+  setRows(tableId, rows) { this.init(tableId); this.rawRows[tableId] = rows; },
+  getUniqueValues(tableId, colId, getValueFn) {
+    const rows = this.rawRows[tableId] || [];
+    const values = new Set();
+    rows.forEach(r => { const v = getValueFn ? getValueFn(r) : r[colId]; if (v !== null && v !== undefined && v !== '') values.add(String(v)); });
+    return Array.from(values).sort();
+  },
+  getActiveFilters(tableId) { return this.state[tableId] || {}; },
+  setFilter(tableId, colId, values) {
+    this.init(tableId);
+    if (values.length === 0) delete this.state[tableId][colId];
+    else this.state[tableId][colId] = new Set(values);
+    this.renderFilterBar(tableId); this.updateFilterIcons(tableId);
+  },
+  clearFilter(tableId, colId) { if (this.state[tableId]) delete this.state[tableId][colId]; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
+  clearAllFilters(tableId) { this.state[tableId] = {}; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
+  applyFilters(tableId) {
+    const filters = this.getActiveFilters(tableId);
+    const rows = this.rawRows[tableId] || [];
+    const filterKeys = Object.keys(filters);
+    if (filterKeys.length === 0) return rows;
+    return rows.filter(r => filterKeys.every(colId => { const sv = filters[colId]; return sv.has(String(r[colId] ?? '')); }));
+  },
+  updateFilterIcons(tableId) {
+    const filters = this.getActiveFilters(tableId);
+    document.querySelectorAll(`.filter-icon[data-table="${tableId}"]`).forEach(icon => {
+      const colId = icon.dataset.col;
+      const count = filters[colId]?.size || 0;
+      icon.classList.toggle('active', count > 0);
+      icon.innerHTML = count > 0 ? `🔽<span class="filter-badge">${count}</span>` : '🔽';
+    });
+  },
+  renderFilterBar(tableId) {
+    const bar = document.getElementById(`filterBar-${tableId}`);
+    if (!bar) return;
+    const filters = this.getActiveFilters(tableId);
+    const keys = Object.keys(filters);
+    if (keys.length === 0) { bar.classList.remove('active'); bar.innerHTML = ''; return; }
+    bar.classList.add('active');
+    let html = '<span class="text-pink-700 font-semibold">🎯 Đang lọc:</span>';
+    keys.forEach(colId => {
+      const count = filters[colId].size;
+      html += `<span class="filter-tag"><b>${colId}:</b> ${count} giá trị <button onclick="ExcelFilter.clearFilter('${tableId}','${colId}'); refreshCurrentTable('${tableId}')">✕</button></span>`;
+    });
+    html += `<button class="filter-clear-all" onclick="ExcelFilter.clearAllFilters('${tableId}'); refreshCurrentTable('${tableId}')">✕ Bỏ tất cả</button>`;
+    bar.innerHTML = html;
+  },
+  showDropdown(tableId, colId, iconEl, getValueFn, formatFn) {
+    document.querySelectorAll('.excel-filter-dropdown.active').forEach(d => d.remove());
+    const uniqueValues = this.getUniqueValues(tableId, colId, getValueFn);
+    const currentFilters = this.getActiveFilters(tableId);
+    const selectedValues = currentFilters[colId] || new Set(uniqueValues.map(String));
+    const dropdown = document.createElement('div');
+    dropdown.className = 'excel-filter-dropdown active';
+    dropdown.style.position = 'absolute';
+    dropdown.innerHTML = `
+      <div class="excel-filter-header"><b>${colId}</b> <span class="text-xs text-gray-500">${uniqueValues.length} giá trị</span></div>
+      <input type="text" class="excel-filter-search" placeholder="🔍 Tìm trong danh sách...">
+      <div class="excel-filter-actions">
+        <button class="btn-select-all">✓ Chọn tất cả</button>
+        <button class="btn-deselect-all">✗ Bỏ chọn</button>
+      </div>
+      <div class="excel-filter-list"></div>
+      <div class="excel-filter-footer">
+        <button class="btn-cancel-filter">Hủy</button>
+        <button class="btn-apply-filter">Áp dụng</button>
+      </div>`;
+    const rect = iconEl.getBoundingClientRect();
+    const scrollY = window.scrollY, scrollX = window.scrollX;
+    dropdown.style.left = (rect.left + scrollX) + 'px';
+    dropdown.style.top = (rect.bottom + scrollY + 4) + 'px';
+    document.body.appendChild(dropdown);
+    const listEl = dropdown.querySelector('.excel-filter-list');
+    const searchEl = dropdown.querySelector('.excel-filter-search');
+    const renderItems = (filterText = '') => {
+      const ft = filterText.toLowerCase();
+      const filtered = uniqueValues.filter(v => v.toLowerCase().includes(ft));
+      listEl.innerHTML = filtered.map(v => {
+        const isSelected = selectedValues.has(v);
+        const display = formatFn ? formatFn(v) : v;
+        return `<label class="excel-filter-item"><input type="checkbox" ${isSelected ? 'checked' : ''} data-value="${v.replace(/"/g,'&quot;')}"><span>${display}</span></label>`;
+      }).join('') || '<div class="p-3 text-center text-gray-400 text-sm">Không tìm thấy</div>';
+    };
+    renderItems();
+    searchEl.addEventListener('input', e => renderItems(e.target.value));
+    searchEl.focus();
+    dropdown.querySelector('.btn-select-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+    dropdown.querySelector('.btn-deselect-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+    dropdown.querySelector('.btn-cancel-filter').onclick = () => dropdown.remove();
+    dropdown.querySelector('.btn-apply-filter').onclick = () => {
+      const newValues = Array.from(listEl.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.dataset.value);
+      this.setFilter(tableId, colId, newValues);
+      dropdown.remove();
+      refreshCurrentTable(tableId);
+    };
+    setTimeout(() => {
+      document.addEventListener('click', function closeDropdown(e) {
+        if (!dropdown.contains(e.target) && e.target !== iconEl) { dropdown.remove(); document.removeEventListener('click', closeDropdown); }
+      });
+    }, 0);
+  }
+};
+
+function refreshCurrentTable(tableId) {
+  const refreshers = {
+    dashboard: () => loadDashboard(), san_pham: loadSanPham, nhap_kho: loadNhapKho, xuat_kho: loadXuatKho,
+    ton_kho: loadTonKho, cong_no_ncc: loadCongNoNCC, cong_no_kh: loadCongNoKH, ncc: loadNCC, khach_hang: loadKH
+  };
+  if (refreshers[tableId]) refreshers[tableId]();
+}
 
 // ============ PDF ============
 function buildPdfHtml(data, type) {
