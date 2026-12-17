@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.1</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.2</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -15,6 +15,7 @@
   .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.15); border-left: 4px solid #fbbf24; }
   .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
   .btn-primary { background: linear-gradient(135deg, #ec4899, #db2777); }
+  .btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
   .modal.active { display: flex; align-items: center; justify-content: center; }
   .tab-content { display: none; }
@@ -39,6 +40,7 @@
   .img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; }
   .img-download-btn { position: absolute; top: -6px; left: -6px; background: #3b82f6; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; text-decoration: none; }
   .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
+  .upload-btn:hover { opacity: 0.9; }
   .money-input { text-align: right; }
   .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
   .debt-positive { color: #dc2626; font-weight: 700; }
@@ -77,7 +79,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v13.1 - Đa kho</p>
+      <p class="text-xs text-pink-200">Quản lý v13.2 - Đa kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -997,28 +999,35 @@ async function initComboboxes() {
   allSP = s.data||[];
   allKho = khoData.data||[];
   
-  // Mặc định chọn KHO BÍCH LỢI
   if (!currentKhoId) {
     const khoLoi = allKho.find(k => k.ten.includes('BÍCH LỢI'));
     currentKhoId = khoLoi?.id || allKho[0]?.id;
   }
-  renderKhoSelector();
+  renderKhoDropdowns();
 }
 
-function renderKhoSelector() {
-  const khoSelect = document.getElementById('currentKhoSelect');
-  if (!khoSelect) return;
-  khoSelect.innerHTML = allKho.map(k => 
-    `<option value="${k.id}" ${k.id === currentKhoId ? 'selected' : ''}>${k.ten}</option>`
-  ).join('');
-  const currentKho = allKho.find(k => k.id === currentKhoId);
-  const badge = document.getElementById('currentKhoBadge');
-  if (badge) badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
+// ✅ SỬA: Render TẤT CẢ dropdown kho (header + modal nhập + modal xuất)
+function renderKhoDropdowns() {
+  const dropdownIds = ['currentKhoSelect', 'nkKho', 'xkKho'];
+  dropdownIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const currentValue = el.value || currentKhoId;
+    el.innerHTML = allKho.map(k => 
+      `<option value="${k.id}" ${k.id === (currentValue || currentKhoId) ? 'selected' : ''}>${k.ten}</option>`
+    ).join('');
+    if (id === 'currentKhoSelect') {
+      const currentKho = allKho.find(k => k.id === (currentValue || currentKhoId));
+      const badge = document.getElementById('currentKhoBadge');
+      if (badge) badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
+    }
+  });
 }
 
+// ✅ SỬA: Đồng bộ tất cả dropdown khi đổi kho
 function changeCurrentKho(khoId) {
   currentKhoId = khoId;
-  renderKhoSelector();
+  renderKhoDropdowns();
   const activeTab = document.querySelector('.tab-content.active')?.id;
   if (activeTab) {
     const el = document.querySelector(`[onclick*="'${activeTab}'"]`);
@@ -1074,7 +1083,6 @@ async function generateSPCode() {
   return 'SP' + String(max+1).padStart(4,'0');
 }
 
-// Hàm check trùng: tên + số vòi
 function checkDuplicateSP(ten, soVoi, editId) {
   const upperTen = ten.toUpperCase();
   const currentSoVoi = +soVoi;
@@ -1085,7 +1093,6 @@ function checkDuplicateSP(ten, soVoi, editId) {
   );
 }
 
-// Hàm check chỉ trùng tên (để hiển thị info)
 function checkSameNameOnly(ten, soVoi, editId) {
   const upperTen = ten.toUpperCase();
   const currentSoVoi = +soVoi;
@@ -1108,16 +1115,11 @@ function renderSPTenCombobox() {
     return; 
   }
   const editId = spId.value;
-  
-  // Check trùng tên + số vòi
   const dup = checkDuplicateSP(val, currentSoVoi, editId);
-  // Check chỉ trùng tên (khác số vòi)
   const sameNameOnly = checkSameNameOnly(val, currentSoVoi, editId);
-  
   warning.classList.toggle('hidden', !dup);
   info.classList.toggle('hidden', !sameNameOnly || dup);
   input.classList.toggle('warning-duplicate', dup);
-  
   const matches = allSP.filter(sp => removeDiacritics(sp.ten).includes(nval));
   let html = '';
   matches.slice(0,8).forEach(sp => {
@@ -1146,10 +1148,7 @@ function selectSPTen(ten, soVoi, phanLoai) {
 spTen.addEventListener('input', renderSPTenCombobox);
 spTen.addEventListener('focus', renderSPTenCombobox);
 spTen.addEventListener('blur', () => setTimeout(() => spTenList.classList.remove('active'), 200));
-// Re-check khi đổi số vòi
-spSoVoi.addEventListener('change', () => {
-  if (spTen.value.trim()) renderSPTenCombobox();
-});
+spSoVoi.addEventListener('change', () => { if (spTen.value.trim()) renderSPTenCombobox(); });
 
 async function openSanPhamModal() {
   sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
@@ -1174,14 +1173,11 @@ sanPhamForm.onsubmit = async e => {
   e.preventDefault();
   const upperTen = toUpper(spTen.value), editId = spId.value;
   const currentSoVoi = +spSoVoi.value;
-  
-  // Check trùng tên + số vòi
   if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
     alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!\n\n💡 Mỗi tên sản phẩm có thể có nhiều loại vòi khác nhau.`); 
     spTen.focus(); 
     return; 
   }
-  
   const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
   const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
   if (error) return alert('Lỗi: ' + error.message);
@@ -1368,7 +1364,7 @@ async function openNhapKhoModal(editId = null) {
   nkChiTiet.innerHTML=''; nkTongTien.textContent='0đ'; nkNgay.value=now();
   nkNCCId.value=''; nkNCCInput.value=''; nkEditId.value=editId||'';
   nkThanhToanNgay.value=''; nkNoiDungTT.value='';
-  nkKho.value = currentKhoId || '';
+  // ✅ XÓA: nkKho.value = currentKhoId; (vì renderKhoDropdowns đã xử lý)
   nkTitle.textContent = editId ? '✏️ Sửa phiếu nhập' : '📥 Lập phiếu nhập';
   nkDeleteBtn.classList.toggle('hidden', !editId);
   tempXeImg=null; tempHangNhapImgs=[];
@@ -1538,7 +1534,7 @@ async function openXuatKhoModal(editId = null) {
   xkChiTiet.innerHTML=''; xkTongTien.textContent='0đ'; xkNgay.value=now();
   xkKHId.value=''; xkKHInput.value=''; xkSDT.value=''; xkDiaChi.value='';
   xkThuNgay.value=''; xkNoiDungThu.value='';
-  xkKho.value = currentKhoId || '';
+  // ✅ XÓA: xkKho.value = currentKhoId; (vì renderKhoDropdowns đã xử lý)
   xkEditId.value = editId||'';
   xkTitle.textContent = editId ? '✏️ Sửa phiếu xuất' : '📤 Lập phiếu xuất';
   xkDeleteBtn.classList.toggle('hidden', !editId);
@@ -1919,12 +1915,10 @@ async function inSoCongNoNCC() {
   const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', currentTtNccId).single();
   const { data: phieuNhap } = await sb.from('phieu_nhap').select('ma_phieu, ngay_nhap, tong_tien, kho(ten)').eq('ncc_id', currentTtNccId).order('ngay_nhap');
   const { data: phieuTT } = await sb.from('phieu_thanh_toan_ncc').select('ma_phieu, ngay_thanh_toan, so_tien, noi_dung').eq('ncc_id', currentTtNccId).order('ngay_thanh_toan');
-  
   const events = [];
   (phieuNhap||[]).forEach(p => events.push({ ngay: p.ngay_nhap, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Nhập kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
   (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thanh toán: ${p.ma_phieu}` }));
   events.sort((a,b) => a.ngay.localeCompare(b.ngay) || a.loai.localeCompare(b.loai));
-  
   let soDu = 0;
   const rows = events.map((e,i) => {
     soDu += e.no - e.co;
@@ -1937,10 +1931,8 @@ async function inSoCongNoNCC() {
       <td style="padding:6px;border:1px solid #ddd;text-align:right;font-weight:bold;">${fmtNum(soDu)}</td>
     </tr>`;
   }).join('');
-  
   const tongNo = (phieuNhap||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
   const tongCo = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
-  
   const html = `
     <div style="font-family:Arial,sans-serif;background:#fff;color:#000;padding:25px;width:760px;">
       <div style="text-align:center;margin-bottom:15px;">
@@ -2152,12 +2144,10 @@ async function inSoCongNoKH() {
   const { data: kh } = await sb.from('khach_hang').select('*').eq('id', currentTtKhId).single();
   const { data: phieuXuat } = await sb.from('phieu_xuat').select('ma_phieu, ngay_xuat, tong_tien, kho(ten)').eq('khach_hang_id', currentTtKhId).order('ngay_xuat');
   const { data: phieuTT } = await sb.from('phieu_thanh_toan_kh').select('ma_phieu, ngay_thanh_toan, so_tien, noi_dung').eq('khach_hang_id', currentTtKhId).order('ngay_thanh_toan');
-  
   const events = [];
   (phieuXuat||[]).forEach(p => events.push({ ngay: p.ngay_xuat, loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Xuất kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
   (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thu tiền: ${p.ma_phieu}` }));
   events.sort((a,b) => a.ngay.localeCompare(b.ngay) || a.loai.localeCompare(b.loai));
-  
   let soDu = 0;
   const rows = events.map((e,i) => {
     soDu += e.no - e.co;
@@ -2170,10 +2160,8 @@ async function inSoCongNoKH() {
       <td style="padding:6px;border:1px solid #ddd;text-align:right;font-weight:bold;">${fmtNum(soDu)}</td>
     </tr>`;
   }).join('');
-  
   const tongNo = (phieuXuat||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
   const tongCo = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
-  
   const html = `
     <div style="font-family:Arial,sans-serif;background:#fff;color:#000;padding:25px;width:760px;">
       <div style="text-align:center;margin-bottom:15px;">
