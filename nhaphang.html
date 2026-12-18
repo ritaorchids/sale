@@ -33,7 +33,7 @@
   .img-remove { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; border: 2px solid white; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   
   .row-item { background: white; border-radius: 10px; padding: 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #fce7f3; }
-  .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+  .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
   
   .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 400; backdrop-filter: blur(2px); }
   .spinner { width: 48px; height: 48px; border: 4px solid #f3f4f6; border-top-color: #ec4899; border-radius: 50%; animation: spin 0.8s linear infinite; }
@@ -135,18 +135,34 @@
     </div>
   </div>
 
-  <!-- HÌNH ẢNH HÀNG HÓA (Đã bỏ ảnh xe) -->
+  <!-- HÌNH ẢNH (Đã khôi phục đầy đủ Ảnh xe & Ảnh hàng) -->
   <div class="bg-white rounded-xl p-3 mt-3 shadow-sm mb-4">
-    <h2 class="text-base font-bold text-pink-900 mb-3">📷 Hình ảnh hàng hóa</h2>
-    <div class="mb-3">
+    <h2 class="text-base font-bold text-pink-900 mb-3">📷 Hình ảnh</h2>
+    
+    <!-- Ảnh xe -->
+    <div class="mb-4">
+      <label class="text-xs font-semibold text-gray-600 mb-1 block">🚚 Ảnh xe nhập hàng</label>
       <div class="flex gap-2 mb-2">
-        <button onclick="document.getElementById('mHangCam').click()" class="btn flex-1 bg-blue-500 text-white rounded-lg text-sm">📷 Chụp ảnh</button>
-        <button onclick="document.getElementById('mHangFile').click()" class="btn flex-1 bg-purple-500 text-white rounded-lg text-sm">📁 Chọn ảnh</button>
+        <button onclick="document.getElementById('mXeCam').click()" class="btn flex-1 bg-blue-500 text-white rounded-lg text-sm">📷 Chụp</button>
+        <button onclick="document.getElementById('mXeFile').click()" class="btn flex-1 bg-purple-500 text-white rounded-lg text-sm">📁 Chọn</button>
+      </div>
+      <input type="file" id="mXeCam" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImg(this,'mXePreview','xe',true)">
+      <input type="file" id="mXeFile" accept="image/*" class="hidden" onchange="handleSingleImg(this,'mXePreview','xe',false)">
+      <div id="mXePreview" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Ảnh hàng -->
+    <div class="mb-3">
+      <label class="text-xs font-semibold text-gray-600 mb-1 block">📦 Ảnh hàng hóa (nhiều ảnh)</label>
+      <div class="flex gap-2 mb-2">
+        <button onclick="document.getElementById('mHangCam').click()" class="btn flex-1 bg-blue-500 text-white rounded-lg text-sm">📷 Chụp</button>
+        <button onclick="document.getElementById('mHangFile').click()" class="btn flex-1 bg-purple-500 text-white rounded-lg text-sm">📁 Chọn</button>
       </div>
       <input type="file" id="mHangCam" accept="image/*" capture="environment" multiple class="hidden" onchange="handleMultiImg(this,'mHangPreview','hang_nhap',true)">
       <input type="file" id="mHangFile" accept="image/*" multiple class="hidden" onchange="handleMultiImg(this,'mHangPreview','hang_nhap',false)">
       <div id="mHangPreview" class="flex flex-wrap gap-2"></div>
     </div>
+
     <div>
       <label class="text-xs font-semibold text-gray-600 mb-1 block">📝 Ghi chú</label>
       <textarea id="mGhiChu" rows="2" placeholder="Ghi chú thêm..." class="input-field p-3 border-2 border-gray-200 rounded-lg w-full" oninput="markUnsaved()"></textarea>
@@ -167,7 +183,7 @@
       <h3 class="font-bold text-lg">📋 Phiếu nhập gần đây</h3>
       <button onclick="hideListPhieu()" class="w-8 h-8 flex items-center justify-center bg-white/20 rounded-full">✖</button>
     </div>
-    <div id="listContent" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+    <div id="listContent" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
   </div>
 </div>
 
@@ -221,7 +237,7 @@ const parseMoney = v => parseInt(String(v).replace(/\D/g,'')) || 0;
 // ============ BIẾN TOÀN CỤC ============
 let allKho = [], allNCC = [], allSP = [];
 let currentKhoId = null;
-let tempHangImgs = [];
+let tempXeImg = null, tempHangImgs = [];
 let currentEditId = null;
 let currentDetailId = null;
 let currentLightboxUrl = '';
@@ -269,7 +285,7 @@ function updateBottomBarUI() {
   }
 }
 
-// ============ XỬ LÝ ẢNH (Chỉ còn ảnh hàng hóa) ============
+// ============ XỬ LÝ ẢNH ============
 async function addWatermark(file, khoTen) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -347,6 +363,38 @@ async function uploadImage(file, folder, withWatermark = false) {
   return sb.storage.from('anh-lan-ho-diep').getPublicUrl(path).data.publicUrl;
 }
 
+async function handleSingleImg(input, previewId, type, withWatermark = false) {
+  const file = input.files[0]; if (!file) return;
+  const preview = document.getElementById(previewId);
+  preview.innerHTML = '<p class="text-xs text-gray-500 italic p-2">⏳ Đang tải lên...</p>';
+  try {
+    const url = await uploadImage(file, type, withWatermark);
+    if (type === 'xe') tempXeImg = url;
+    renderSingleImgPreview(previewId, url, type);
+    toast('✅ Đã upload ảnh', 'success');
+  } catch(err) { 
+    preview.innerHTML = `<p class="text-xs text-red-500 p-2">❌ ${err.message}</p>`;
+    toast('Lỗi upload', 'error');
+  }
+  input.value = '';
+  markUnsaved();
+}
+
+function renderSingleImgPreview(previewId, url, type) {
+  const preview = document.getElementById(previewId);
+  preview.innerHTML = '';
+  const w = document.createElement('div');
+  w.className = 'img-wrapper';
+  w.innerHTML = `<img src="${url}" class="img-thumb" onclick="openLightbox('${url}')"><button type="button" onclick="removeSingleImg('${previewId}','${type}')" class="img-remove">✖</button>`;
+  preview.appendChild(w);
+}
+
+function removeSingleImg(previewId, type) {
+  if (type === 'xe') tempXeImg = null;
+  document.getElementById(previewId).innerHTML = '';
+  markUnsaved();
+}
+
 async function handleMultiImg(input, previewId, type, withWatermark = false) {
   const files = Array.from(input.files); if (!files.length) return;
   const preview = document.getElementById(previewId);
@@ -380,6 +428,9 @@ function removeMultiImg(btn, url) {
 }
 
 function renderExistingImages() {
+  if (tempXeImg) renderSingleImgPreview('mXePreview', tempXeImg, 'xe');
+  else document.getElementById('mXePreview').innerHTML = '';
+  
   const hangPreview = document.getElementById('mHangPreview');
   hangPreview.innerHTML = '';
   tempHangImgs.forEach(url => {
@@ -628,8 +679,8 @@ async function savePhieu() {
       ngay_nhap: ngay,
       tong_tien: total,
       ghi_chu: document.getElementById('mGhiChu').value,
+      hinh_anh_xe: tempXeImg,
       hinh_anh_hang: tempHangImgs.length ? tempHangImgs : null
-      // Đã loại bỏ hinh_anh_xe
     };
     
     let pnId = currentEditId;
@@ -704,8 +755,10 @@ function resetForm() {
   document.getElementById('mGhiChu').value = '';
   document.getElementById('mTtSoTien').value = '';
   document.getElementById('mTtNoiDung').value = '';
+  document.getElementById('mXePreview').innerHTML = '';
   document.getElementById('mHangPreview').innerHTML = '';
   
+  tempXeImg = null;
   tempHangImgs = [];
   rowIndex = 0;
   
@@ -718,7 +771,7 @@ function resetForm() {
 async function showListPhieu() {
   showLoading('Đang tải danh sách...');
   const { data, error } = await sb.from('phieu_nhap')
-    .select('id, ma_phieu, ngay_nhap, tong_tien, ncc_id, kho_id, nha_cung_cap(ten), kho(ten)')
+    .select('id, ma_phieu, ngay_nhap, ncc_id, kho_id, nha_cung_cap(ten), kho(ten)')
     .order('ngay_nhap', { ascending: false })
     .limit(50);
   hideLoading();
@@ -729,22 +782,19 @@ async function showListPhieu() {
   if (!data || data.length === 0) {
     content.innerHTML = '<p class="text-center text-gray-400 py-8 text-sm">Chưa có phiếu nhập nào</p>';
   } else {
+    // Giao diện 1 dòng đơn giản, click vào toàn bộ dòng để xem
     content.innerHTML = data.map(p => `
-      <div class="bg-white rounded-xl p-3 shadow-sm border-l-4 border-pink-500 flex flex-col gap-2">
-        <div class="flex justify-between items-start">
-          <div>
-            <div class="font-mono font-bold text-pink-700 text-base">${p.ma_phieu}</div>
-            <div class="text-xs text-gray-500 mt-0.5">📅 ${p.ngay_nhap}</div>
+      <div class="flex items-center justify-between p-3 bg-white rounded-lg shadow-sm border-l-4 border-pink-500 mb-2 active:bg-pink-50 transition-colors cursor-pointer" onclick="viewPhieuDetail('${p.id}')">
+        <div class="flex-1 min-w-0 pr-2">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-mono font-bold text-pink-700 text-sm">${p.ma_phieu}</span>
+            <span class="text-[11px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap">${p.ngay_nhap}</span>
           </div>
-          <div class="text-right">
-            <div class="font-bold text-green-700 text-base">${fmt(p.tong_tien)}</div>
-            <div class="kho-badge mt-1 inline-block">${p.kho?.ten || '-'}</div>
-          </div>
+          <div class="text-xs text-gray-700 truncate font-medium">🏭 ${p.nha_cung_cap?.ten || 'Chưa có NCC'}</div>
         </div>
-        <div class="text-sm text-gray-700 font-medium border-t pt-2 mt-1">🏭 ${p.nha_cung_cap?.ten || 'Chưa có NCC'}</div>
-        <button onclick="viewPhieuDetail('${p.id}')" class="btn w-full bg-pink-50 text-pink-700 text-sm font-bold h-10 mt-1 border border-pink-100">
-          👁️ Xem chi tiết
-        </button>
+        <div class="text-right pl-2 flex-shrink-0">
+          <div class="kho-badge">${p.kho?.ten || '-'}</div>
+        </div>
       </div>
     `).join('');
   }
@@ -764,7 +814,8 @@ async function viewPhieuDetail(id) {
       .eq('id', id).single();
     if (error) throw error;
 
-    const allImgs = pn.hinh_anh_hang || [];
+    // Gom tất cả ảnh (xe + hàng) để hiển thị
+    const allImgs = [...(pn.hinh_anh_xe ? [pn.hinh_anh_xe] : []), ...(pn.hinh_anh_hang || [])];
     
     let html = `
       <div class="bg-pink-50 rounded-lg p-3 mb-4 space-y-1 text-sm">
@@ -859,6 +910,7 @@ async function prepareEditPhieu(id) {
     document.getElementById('mNgay').value = pn.ngay_nhap;
     document.getElementById('mGhiChu').value = pn.ghi_chu || '';
 
+    tempXeImg = pn.hinh_anh_xe;
     tempHangImgs = pn.hinh_anh_hang || [];
     renderExistingImages();
 
