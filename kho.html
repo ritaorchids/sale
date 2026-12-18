@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.0</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.1</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -80,7 +80,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v14.0 - Kho theo SP</p>
+      <p class="text-xs text-pink-200">Quản lý v14.1 - Refresh Kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -97,17 +97,13 @@
   </aside>
 
   <main class="flex-1 ml-64 p-6">
-    <!-- KHO SELECTOR GLOBAL -->
     <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
       <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
-      <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" 
-        class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400">
-      </select>
+      <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400"></select>
       <span id="currentKhoBadge" class="kho-badge">-</span>
       <div class="ml-auto text-xs text-gray-500">💡 Watermark ảnh chỉ áp dụng khi chụp từ điện thoại</div>
     </div>
 
-    <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📊 Tổng quan kho <span id="dashKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -137,10 +133,9 @@
       </div>
     </div>
 
-    <!-- SẢN PHẨM -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho, trùng = Tên + Số vòi)</span></h2>
+        <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho)</span></h2>
         <button onclick="openSanPhamModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Thêm sản phẩm</button>
       </div>
       <div class="card p-4">
@@ -160,7 +155,6 @@
       </div>
     </div>
 
-    <!-- NHẬP KHO -->
     <div id="nhap_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📥 Phiếu nhập kho <span id="nkKhoLabel" class="kho-filter-label"></span></h2>
@@ -182,7 +176,6 @@
       </div>
     </div>
 
-    <!-- XUẤT KHO -->
     <div id="xuat_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📤 Phiếu xuất kho <span id="xkKhoLabel" class="kho-filter-label"></span></h2>
@@ -205,7 +198,6 @@
       </div>
     </div>
 
-    <!-- TỒN KHO -->
     <div id="ton_kho" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📦 Tồn kho theo NCC & Kho <span id="tkKhoLabel" class="kho-filter-label"></span></h2>
       <div class="card p-4">
@@ -225,7 +217,6 @@
       </div>
     </div>
 
-    <!-- CÔNG NỢ NCC -->
     <div id="cong_no_ncc" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💼 Công nợ Nhà cung cấp <span id="cnNccKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -255,7 +246,6 @@
       </div>
     </div>
 
-    <!-- CÔNG NỢ KH -->
     <div id="cong_no_kh" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💰 Công nợ Khách hàng <span id="cnKhKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -285,7 +275,6 @@
       </div>
     </div>
 
-    <!-- NCC -->
     <div id="ncc" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">🏭 Nhà cung cấp</h2>
@@ -306,7 +295,6 @@
       </div>
     </div>
 
-    <!-- KH -->
     <div id="khach_hang" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
@@ -329,7 +317,7 @@
   </main>
 </div>
 
-<!-- ============ MODAL: Sản phẩm ============ -->
+<!-- Các MODAL giữ nguyên như v14.0 -->
 <div id="sanPhamModal" class="modal">
   <div class="card p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="spModalTitle" class="text-xl font-bold text-pink-900 mb-4">🌺 Thêm sản phẩm</h3>
@@ -345,7 +333,7 @@
             <div id="spTenList" class="combobox-list"></div>
           </div>
           <p id="spTenWarning" class="text-xs text-red-600 mt-1 hidden">⚠️ Sản phẩm với tên và số vòi này đã tồn tại!</p>
-          <p id="spTenInfo" class="duplicate-info hidden">ℹ️ Tên này đã có nhưng với số vòi khác - vẫn có thể tạo mới</p>
+          <p id="spTenInfo" class="duplicate-info hidden">ℹ️ Tên này đã có nhưng với số vòi khác</p>
         </div>
         <div><label class="text-sm font-medium">Số vòi *</label>
           <select id="spSoVoi" class="w-full p-2 border rounded"><option value="1">1 vòi</option><option value="2">2 vòi</option><option value="3">3 vòi</option><option value="4">4 vòi+</option></select>
@@ -363,7 +351,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Nhập kho ============ -->
 <div id="nhapKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="nkTitle" class="text-xl font-bold text-pink-900 mb-4">📥 Lập phiếu nhập kho</h3>
@@ -449,7 +436,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Xem phiếu nhập ============ -->
 <div id="viewNhapModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -464,7 +450,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Xuất kho ============ -->
 <div id="xuatKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="xkTitle" class="text-xl font-bold text-pink-900 mb-4">📤 Lập phiếu xuất kho</h3>
@@ -549,7 +534,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Xem phiếu xuất ============ -->
 <div id="viewXuatModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -564,7 +548,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Thanh toán NCC ============ -->
 <div id="thanhToanNCCModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -628,7 +611,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Thanh toán KH ============ -->
 <div id="thanhToanKHModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -692,7 +674,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: NCC ============ -->
 <div id="nccModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">🏭 Nhà cung cấp</h3>
@@ -710,7 +691,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL: KH ============ -->
 <div id="khModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">👥 Khách hàng</h3>
@@ -728,13 +708,11 @@
   </div>
 </div>
 
-<!-- ============ MODAL: Lightbox ============ -->
 <div id="lightboxModal" class="modal" onclick="closeModal('lightboxModal')">
   <img id="lightboxImg" class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl">
 </div>
 
 <script>
-// ============ CẤU HÌNH ============
 const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tZ29menF0ZWJjbmZodHRhdWR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1OTQ3NzQsImV4cCI6MjEwMjE3MDc3NH0.R9sPaChT0I96n42zSVI5umCITV9G7y-H2cl18qK3RMY';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -757,15 +735,14 @@ function attachMoneyInput(input, onChange) {
   input.addEventListener('input', () => { input.value = input.value.replace(/[^\d]/g,''); if (onChange) onChange(); });
 }
 
-// ============ BIẾN TOÀN CỤC ============
 let tempXeImg = null, tempHangNhapImgs = [], tempHangXuatImgs = [];
 let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
 let currentTtNccId = null, currentTtKhId = null;
 let allKho = [];
 let currentKhoId = 'all';
+let currentInvData = []; // ✅ BIẾN MỚI: Lưu inventory của kho đang chọn
 
-// ============ WATERMARK ============
 async function addWatermark(file, khoTen) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -927,7 +904,6 @@ function renderExistingImages(urls, previewId, type, isSingle) {
   }
 }
 
-// ============ NAVIGATION ============
 function showTab(id, el) {
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
@@ -939,7 +915,6 @@ function closeModal(id) { document.getElementById(id).classList.remove('active')
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
-// ============ COMBOBOX ============
 let allNCC = [], allKH = [], allSP = [];
 async function initComboboxes() {
   const [n,k,s, khoData] = await Promise.all([
@@ -1040,7 +1015,6 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.combobox-container')) document.querySelectorAll('.combobox-list').forEach(l => l.classList.remove('active'));
 });
 
-// ============ MÃ SP + TÌM TÊN SP ============
 async function generateSPCode() {
   const { data } = await sb.from('san_pham').select('ma');
   let max = 0;
@@ -1128,7 +1102,6 @@ sanPhamForm.onsubmit = async e => {
   closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
 };
 
-// ============ EXCEL FILTER SYSTEM ============
 const ExcelFilter = {
   state: {}, rawRows: {},
   init(tableId) { if (!this.state[tableId]) this.state[tableId] = {}; if (!this.rawRows[tableId]) this.rawRows[tableId] = []; },
@@ -1243,7 +1216,6 @@ function refreshCurrentTable(tableId) {
   if (refreshers[tableId]) refreshers[tableId]();
 }
 
-// ============ TỔNG QUAN ============
 async function loadDashboard() {
   const month = new Date().toISOString().slice(0,7);
   const { data: invAll } = await sb.from('view_ton_kho').select('*');
@@ -1281,7 +1253,6 @@ async function loadDashboardTable(invData = null) {
     || '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có sản phẩm nào trong kho này</td></tr>';
 }
 
-// ============ SẢN PHẨM ============
 async function loadSanPham() {
   const q = searchSanPham.value || '';
   const { data } = await sb.from('view_ton_theo_san_pham').select('*');
@@ -1308,7 +1279,6 @@ async function viewSanPhamDetail(spId) {
   alert(msg);
 }
 
-// ============ NHẬP KHO ============
 async function openNhapKhoModal(editId = null) {
   await initComboboxes();
   nhapKhoForm.reset();
@@ -1477,7 +1447,46 @@ async function viewNhapKho(id) {
   openModal('viewNhapModal');
 }
 
-// ============ XUẤT KHO - CHỈ HIỆN SP CỦA KHO ĐANG CHỌN ============
+// ✅ HÀM MỚI: Refresh inventory khi đổi kho
+async function refreshXuatKhoInventory() {
+  const khoId = xkKho.value || currentKhoId;
+  const realKhoId = khoId === 'all' ? (allKho[0]?.id || '') : khoId;
+  
+  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', realKhoId);
+  currentInvData = inv || [];
+  
+  const rows = document.querySelectorAll('#xkChiTiet tr');
+  for (const tr of rows) {
+    const spSel = tr.querySelector('.xk-sp');
+    const nccSel = tr.querySelector('.xk-ncc');
+    const currentSpId = spSel.value;
+    const currentNccId = nccSel.value;
+    
+    const spMap = {};
+    currentInvData.forEach(r => { 
+      if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; 
+    });
+    const spList = Object.values(spMap);
+    spSel.innerHTML = '<option value="">-- Chọn SP --</option>' + 
+      spList.map(p => `<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('');
+    
+    if (spList.find(p => p.id === currentSpId)) {
+      spSel.value = currentSpId;
+      updateNCCOptions(tr, currentInvData);
+      const nccOptions = Array.from(nccSel.options);
+      if (nccOptions.find(o => o.value === currentNccId)) {
+        nccSel.value = currentNccId;
+        updateTonAndPrice(tr);
+      }
+    } else {
+      spSel.value = '';
+      nccSel.innerHTML = '<option value="">-- Chọn NCC --</option>';
+      tr.querySelector('.xk-ton').textContent = '0';
+    }
+  }
+  calcXuatKho();
+}
+
 async function openXuatKhoModal(editId = null) {
   await initComboboxes();
   xuatKhoForm.reset();
@@ -1489,6 +1498,9 @@ async function openXuatKhoModal(editId = null) {
   xkDeleteBtn.classList.toggle('hidden', !editId);
   tempHangXuatImgs=[]; xkHangPreview.innerHTML='';
   updateConNoXuat();
+  
+  await refreshXuatKhoInventory();
+  
   addXuatKhoRow();
   openModal('xuatKhoModal');
   if (editId) loadXuatKhoToEdit(editId);
@@ -1498,6 +1510,9 @@ async function loadXuatKhoToEdit(id) {
   const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), kho(ten)').eq('id', id).single();
   const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ten)').eq('phieu_xuat_id', id);
   xkKho.value = px.kho_id || currentKhoId;
+  
+  await refreshXuatKhoInventory();
+  
   xkKHInput.value = px.khach_hang?.ten||''; xkKHId.value = px.khach_hang_id;
   xkSDT.value = px.khach_hang?.so_dien_thoai||''; xkDiaChi.value = px.khach_hang?.dia_chi||'';
   xkNgay.value = px.ngay_xuat; xkThanhToan.value = px.trang_thai_thanh_toan; xkGhiChu.value = px.ghi_chu||'';
@@ -1507,17 +1522,10 @@ async function loadXuatKhoToEdit(id) {
   if (px.hinh_anh_hang) renderExistingImages(px.hinh_anh_hang, 'xkHangPreview', 'hang_xuat', false);
 }
 
-// ✅ SỬA: Chỉ hiện SP có tồn trong kho đang chọn
 async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
-  const khoId = xkKho.value || currentKhoId;
-  const realKhoId = khoId === 'all' ? (allKho[0]?.id || '') : khoId;
-  
-  // ✅ Chỉ lấy tồn kho của kho đang chọn
-  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', realKhoId);
-  
   const tr = document.createElement('tr'); tr.className='border-b';
   const spMap = {};
-  inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
+  currentInvData.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
   const spList = Object.values(spMap);
   tr.innerHTML = `
     <td class="p-1"><select class="xk-sp w-full p-1 border rounded"><option value="">-- Chọn SP --</option>
@@ -1530,11 +1538,11 @@ async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
     <td><button type="button" onclick="this.closest('tr').remove();calcXuatKho()" class="text-red-500 font-bold">✖</button></td>`;
   xkChiTiet.appendChild(tr);
   const spSel = tr.querySelector('.xk-sp'), nccSel = tr.querySelector('.xk-ncc');
-  spSel.onchange = () => updateNCCOptions(tr, inv);
+  spSel.onchange = () => updateNCCOptions(tr, currentInvData);
   nccSel.onchange = () => updateTonAndPrice(tr);
   tr.querySelector('.xk-sl').addEventListener('input', () => { calcXuatKho(); updateConNoXuat(); });
   attachMoneyInput(tr.querySelector('.xk-dg'), () => { calcXuatKho(); updateConNoXuat(); });
-  if (preSP) { spSel.value = preSP; updateNCCOptions(tr, inv); if (preNCC) { nccSel.value = preNCC; updateTonAndPrice(tr); } }
+  if (preSP) { spSel.value = preSP; updateNCCOptions(tr, currentInvData); if (preNCC) { nccSel.value = preNCC; updateTonAndPrice(tr); } }
 }
 
 function updateNCCOptions(tr, inv) {
@@ -1685,7 +1693,6 @@ async function viewXuatKho(id) {
   openModal('viewXuatModal');
 }
 
-// ============ TỒN KHO - CHỈ HIỆN KHO THỰC TẾ ============
 async function loadTonKho() {
   const { data } = await sb.from('view_ton_kho').select('*');
   let f = (data||[]).filter(r => (r.so_luong_ton || 0) > 0);
@@ -1704,7 +1711,6 @@ async function loadTonKho() {
     || '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có dữ liệu tồn kho</td></tr>';
 }
 
-// ============ CÔNG NỢ NCC ============
 async function loadCongNoNCC() {
   const q = searchCNncc?.value || '';
   const { data: nccAll } = await sb.from('nha_cung_cap').select('*');
@@ -1954,7 +1960,6 @@ async function inSoCongNoNCC() {
 
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
-// ============ CÔNG NỢ KH ============
 async function loadCongNoKH() {
   const q = searchCNkh?.value || '';
   const { data: khAll } = await sb.from('khach_hang').select('*');
@@ -2204,7 +2209,6 @@ async function inSoCongNoKH() {
 
 function viewLichSuKH(khId) { openThanhToanKH(khId); }
 
-// ============ NCC / KH ============
 async function loadNCC() {
   const q = searchNCC.value||'';
   const { data } = await sb.from('nha_cung_cap').select('*').order('ten');
@@ -2257,7 +2261,6 @@ khForm.onsubmit = async e => {
   closeModal('khModal'); loadKH(); await initComboboxes();
 };
 
-// ============ PDF ============
 function buildPdfHtml(data, type) {
   const rows = data.items.map((it,i) => `<tr>
     <td style="text-align:center;padding:6px;border:1px solid #ddd;">${i+1}</td>
@@ -2330,7 +2333,6 @@ async function printXuatKho() {
   await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, ten_kho: px.kho?.ten, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
 
-// ============ KHỞI ĐỘNG ============
 setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2338,7 +2340,6 @@ document.addEventListener('DOMContentLoaded', () => {
   attachMoneyInput(ttKhSoTien);
 });
 
-// Filter icon click
 document.addEventListener('click', e => {
   const icon = e.target.closest('.filter-icon');
   if (icon) {
@@ -2367,6 +2368,12 @@ document.addEventListener('click', e => {
   nkNCCInput.addEventListener('input', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
   xkKHInput.addEventListener('focus', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
   xkKHInput.addEventListener('input', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
+  
+  // ✅ Event listener cho dropdown kho trong modal xuất
+  xkKho.addEventListener('change', async () => {
+    await refreshXuatKhoInventory();
+  });
+  
   loadDashboard();
 })();
 </script>
