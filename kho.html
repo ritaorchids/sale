@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.2</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -81,7 +81,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
 <div class="text-4xl mb-2">🌸</div>
 <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-<p class="text-xs text-pink-200">Quản lý v14.2 - KH có Kho</p>
+<p class="text-xs text-pink-200">Quản lý v14.3 - KH sạch</p>
 </div>
 <nav class="space-y-1 flex-1 overflow-y-auto">
 <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -287,7 +287,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </table></div>
 </div>
 </div>
-<!-- TAB KH: THÊM CỘT KHO -->
 <div id="khach_hang" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
@@ -692,7 +691,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL KH: THÊM DROPDOWN KHO -->
+<!-- MODAL KH -->
 <div id="khModal" class="modal">
 <div class="card p-6 w-full max-w-md m-4">
 <h3 class="text-xl font-bold text-pink-900 mb-4">👥 Khách hàng</h3>
@@ -928,7 +927,7 @@ let allNCC = [], allKH = [], allSP = [];
 async function initComboboxes() {
 const [n,k,s, khoData] = await Promise.all([
 sb.from('nha_cung_cap').select('*').order('ten'),
-sb.from('khach_hang').select('*, kho(ten)').order('ten'),  // ✅ JOIN kho để lấy ten_kho
+sb.from('khach_hang').select('*, kho(ten)').order('ten'),
 sb.from('san_pham').select('*'),
 sb.from('kho').select('*').order('ten')
 ]);
@@ -936,7 +935,6 @@ allNCC = n.data||[]; allKH = k.data||[]; allSP = s.data||[]; allKho = khoData.da
 renderKhoDropdowns();
 }
 
-// ✅ HÀM LẤY TÊN KHO TỪ kho_id
 function getKhoName(khoId) {
 if (!khoId) return 'Chung';
 const k = allKho.find(x => x.id === khoId);
@@ -967,7 +965,6 @@ el.innerHTML = allKho.map(k =>
 ).join('');
 }
 });
-// ✅ Populate dropdown kho trong modal KH
 const khKhoSelect = document.getElementById('khKho');
 if (khKhoSelect) {
 const currentKhKho = khKhoSelect.value || '';
@@ -998,13 +995,13 @@ if (el) showTab(activeTab, el);
 }
 }
 
+// ✅ SỬA: Bỏ tên kho trong dropdown KH, chỉ hiện Tên + Địa chỉ/SĐT
 function renderCombobox(inputId, listId, hiddenId, items, type) {
 const input = document.getElementById(inputId);
 const list = document.getElementById(listId);
 const val = input.value.trim();
 const nval = removeDiacritics(val);
 
-// ✅ FILTER KH theo kho đang chọn (chỉ khi ở modal xuất)
 let filteredItems = items;
 if (type === 'kh' && inputId === 'xkKHInput') {
 const khoId = xkKho.value || currentKhoId;
@@ -1020,22 +1017,11 @@ let html = '';
 if (nval.length >= 2 && !exact) html += `<div class="combobox-add-new" onclick="quickAdd('${type}','${val.replace(/'/g,"\\'")}')">➕ Thêm mới: "${toUpper(val)}"</div>`;
 if (matches.length === 0) html += '<div class="combobox-item text-gray-400">Không tìm thấy</div>';
 else matches.slice(0,20).forEach(i => {
-// ✅ HIỂN THỊ BADGE KHO cho khách hàng
-let khoBadge = '';
-if (type === 'kh') {
-const khoName = i.kho?.ten || getKhoName(i.kho_id);
-if (i.kho_id) {
-khoBadge = `<span class="kho-badge-sm">🏪 ${khoName}</span>`;
-} else {
-khoBadge = `<span class="chung-badge">🌐 Chung</span>`;
-}
-}
+// ✅ CHỈ HIỂN THỊ: Tên in đậm + Địa chỉ/SĐT nhỏ hơn (KHÔNG CÓ TÊN KHO)
 html += `<div class="combobox-item" onclick="selectCombobox('${inputId}','${listId}','${hiddenId}','${i.id}','${i.ten.replace(/'/g,"\\'")}','${(i.so_dien_thoai||'').replace(/'/g,"\\'")}','${(i.dia_chi||'').replace(/'/g,"\\'")}')">
-<div class="flex items-center justify-between gap-2">
-<div class="font-bold text-gray-900">${i.ten}</div>
-${khoBadge}
-</div>
-<div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎ '+i.so_dien_thoai:''}</div></div>`;
+<div class="font-bold text-gray-900 text-[15px]">${i.ten}</div>
+<div class="text-xs text-gray-500 mt-1">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎️ '+i.so_dien_thoai:''}</div>
+</div>`;
 });
 list.innerHTML = html;
 list.classList.add('active');
@@ -1050,7 +1036,6 @@ if (inputId === 'xkKHInput') { document.getElementById('xkSDT').value = sdt; doc
 
 async function quickAdd(type, ten) {
 const table = type==='ncc' ? 'nha_cung_cap' : 'khach_hang';
-// ✅ Tự gán kho đang chọn khi thêm KH từ modal xuất
 const payload = { ten: toUpper(ten) };
 if (type === 'kh') {
 const khoId = (typeof xkKho !== 'undefined' && xkKho.value) ? xkKho.value : (currentKhoId !== 'all' ? currentKhoId : null);
@@ -2326,6 +2311,7 @@ const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_d
 const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
 await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, ten_kho: px.kho?.ten, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
+
 setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
 document.addEventListener('DOMContentLoaded', () => {
 attachMoneyInput(ttNccSoTien);
@@ -2358,15 +2344,13 @@ nkNCCInput.addEventListener('focus', () => renderCombobox('nkNCCInput','nkNCCLis
 nkNCCInput.addEventListener('input', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
 xkKHInput.addEventListener('focus', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
 xkKHInput.addEventListener('input', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
-// ✅ Khi đổi kho trong modal xuất: refresh SP + kiểm tra lại KH
 xkKho.addEventListener('change', async () => {
 await refreshXuatKhoInventory();
-// Nếu KH đang chọn không thuộc kho mới → bỏ chọn
 const khId = xkKHId.value;
 if (khId) {
 const kh = allKH.find(k => k.id === khId);
 const khoId = xkKho.value || currentKhoId;
-if (kh && kh.kho_id && kh.kho_id !== khoId) {
+if (kh && kh.kho_id && kh.kho_id !== khoId && khoId !== 'all') {
 xkKHInput.value = ''; xkKHId.value = ''; xkSDT.value = ''; xkDiaChi.value = '';
 alert('⚠️ Khách hàng không thuộc kho này đã được bỏ chọn');
 }
