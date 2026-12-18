@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.4</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.5</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -41,8 +41,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 .img-download-btn { position: absolute; top: -6px; left: -6px; background: #3b82f6; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; text-decoration: none; }
 .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
 .upload-btn:hover { opacity: 0.9; }
-.money-input { text-align: right; font-variant-numeric: tabular-nums; }
-.phone-input { font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+.money-input { text-align: right; }
 .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
 .debt-positive { color: #dc2626; font-weight: 700; }
 .debt-warning { background: #fef2f2; }
@@ -70,9 +69,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 .filter-tag button { background: none; border: none; color: #ec4899; cursor: pointer; font-size: 14px; padding: 0; }
 .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
 .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
-.kho-badge-sm { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 1px 8px; border-radius: 9999px; font-weight: 600; font-size: 10px; }
 .duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
-.kho-filter-label { background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; border: 1px solid #fcd34d; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -81,7 +78,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
 <div class="text-4xl mb-2">🌸</div>
 <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-<p class="text-xs text-pink-200">Quản lý v14.4 - Format tiền/SĐT</p>
+<p class="text-xs text-pink-200">Quản lý v14.5 - Gọn kho</p>
 </div>
 <nav class="space-y-1 flex-1 overflow-y-auto">
 <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -97,14 +94,15 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="mt-4 p-3 bg-white/10 rounded-lg text-xs"><p class="font-semibold">🕐 <span id="currentTime"></span></p></div>
 </aside>
 <main class="flex-1 ml-64 p-6">
+<!-- ✅ CHỈ GIỮ DROPDOWN, BỎ BADGE -->
 <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
 <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
 <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400"></select>
-<span id="currentKhoBadge" class="kho-badge">-</span>
 <div class="ml-auto text-xs text-gray-500">💡 LY DUNG RITA</div>
 </div>
+<!-- ✅ BỎ LABEL KHO TRÊN TIÊU ĐỀ -->
 <div id="dashboard" class="tab-content active">
-<h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📊 Tổng quan kho <span id="dashKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
 <div class="card p-5 border-l-4 border-pink-500"><p class="text-gray-500 text-sm">Tổng loại SP</p><p id="statProducts" class="text-3xl font-bold text-pink-700 mt-2">0</p></div>
 <div class="card p-5 border-l-4 border-green-500"><p class="text-gray-500 text-sm">Tổng tồn (chậu)</p><p id="statStock" class="text-3xl font-bold text-green-700 mt-2">0</p></div>
@@ -152,9 +150,10 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </table></div>
 </div>
 </div>
+<!-- ✅ BỎ LABEL KHO TRÊN TIÊU ĐỀ TAB NHẬP/XUẤT/TỒN/CONG NO -->
 <div id="nhap_kho" class="tab-content">
 <div class="flex justify-between items-center mb-4">
-<h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📥 Phiếu nhập kho <span id="nkKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900">📥 Phiếu nhập kho</h2>
 <button onclick="openNhapKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu nhập</button>
 </div>
 <div class="card p-4">
@@ -174,7 +173,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 <div id="xuat_kho" class="tab-content">
 <div class="flex justify-between items-center mb-4">
-<h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📤 Phiếu xuất kho <span id="xkKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900">📤 Phiếu xuất kho</h2>
 <button onclick="openXuatKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu xuất</button>
 </div>
 <div class="card p-4">
@@ -194,7 +193,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 <div id="ton_kho" class="tab-content">
-<h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📦 Tồn kho theo NCC & Kho <span id="tkKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC & Kho</h2>
 <div class="card p-4">
 <div id="filterBar-ton_kho" class="filter-bar"></div>
 <div class="overflow-x-auto"><table class="w-full text-sm">
@@ -212,7 +211,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 <div id="cong_no_ncc" class="tab-content">
-<h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💼 Công nợ Nhà cung cấp <span id="cnNccKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900 mb-4">💼 Công nợ Nhà cung cấp</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
 <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ NCC</p><p id="cnNccTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
 <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số NCC có công nợ</p><p id="cnNccCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
@@ -240,7 +239,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 <div id="cong_no_kh" class="tab-content">
-<h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💰 Công nợ Khách hàng <span id="cnKhKhoLabel" class="kho-filter-label"></span></h2>
+<h2 class="text-2xl font-bold text-pink-900 mb-4">💰 Công nợ Khách hàng</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
 <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ KH</p><p id="cnKhTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
 <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số KH có công nợ</p><p id="cnKhCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
@@ -330,7 +329,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <select id="spSoVoi" class="w-full p-2 border rounded"><option value="1">1 vòi</option><option value="2">2 vòi</option><option value="3">3 vòi</option><option value="4">4 vòi+</option></select>
 </div>
 <div><label class="text-sm font-medium">Phân loại</label>
-<select id="spPhanLoai" class="w-full p-2 border rounded"><option value="Đại">Đại</option><option value="Trung">Trung</option><option value="Mini">Mini</option></select>
+<select id="spPhanLoai" class="w-full p-2 border rounded"><option value="Dai">Đại</option><option value="Trung">Trung</option><option value="Mini">Mini</option></select>
 </div>
 <div><label class="text-sm font-medium">Tồn tối thiểu</label><input id="spTonToiThieu" type="number" value="5" class="w-full p-2 border rounded"></div>
 </div>
@@ -678,7 +677,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <form id="nccForm" class="space-y-3">
 <input type="hidden" id="nccId">
 <div><label class="text-sm font-medium">Tên NCC * (tự IN HOA)</label><input id="nccTen" required class="w-full p-2 border rounded"></div>
-<div><label class="text-sm font-medium">SĐT <span class="text-xs text-gray-500">(VD: 0918.123.456)</span></label><input id="nccSDT" class="w-full p-2 border rounded phone-input" placeholder="0918.123.456" maxlength="12"></div>
+<div><label class="text-sm font-medium">SĐT</label><input id="nccSDT" class="w-full p-2 border rounded"></div>
 <div><label class="text-sm font-medium">Địa chỉ</label><input id="nccDiaChi" class="w-full p-2 border rounded"></div>
 <div><label class="text-sm font-medium">MST</label><input id="nccMST" class="w-full p-2 border rounded"></div>
 <div class="flex gap-2 pt-3">
@@ -696,16 +695,9 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <form id="khForm" class="space-y-3">
 <input type="hidden" id="khId">
 <div><label class="text-sm font-medium">Tên khách * (tự IN HOA)</label><input id="khTen" required class="w-full p-2 border rounded"></div>
-<div><label class="text-sm font-medium">SĐT <span class="text-xs text-gray-500">(VD: 0918.123.456)</span></label><input id="khSDT" class="w-full p-2 border rounded phone-input" placeholder="0918.123.456" maxlength="12"></div>
+<div><label class="text-sm font-medium">SĐT</label><input id="khSDT" class="w-full p-2 border rounded"></div>
 <div><label class="text-sm font-medium">Địa chỉ</label><input id="khDiaChi" class="w-full p-2 border rounded"></div>
 <div><label class="text-sm font-medium">Email</label><input id="khEmail" class="w-full p-2 border rounded"></div>
-<div>
-<label class="text-sm font-medium">🏪 Kho thuộc về</label>
-<select id="khKho" class="w-full p-2 border rounded">
-<option value="">-- 🌐 Chung (tất cả kho) --</option>
-</select>
-<p class="text-xs text-gray-500 mt-1">💡 Chọn "Chung" nếu khách mua được ở mọi kho</p>
-</div>
 <div class="flex gap-2 pt-3">
 <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Lưu</button>
 <button type="button" onclick="closeModal('khModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
@@ -730,85 +722,17 @@ const removeDiacritics = s => (s||'').normalize("NFD").replace(/[\u0300-\u036f]/
 const toUpper = s => (s||'').trim().toUpperCase();
 const parseMoney = v => parseInt(String(v).replace(/\D/g,'')) || 0;
 
-// ============ ✅ FORMAT TIỀN REALTIME ============
-function formatMoneyRealtime(input) {
-  const raw = String(input.value).replace(/\D/g,'');
-  if (raw) {
-    input.value = new Intl.NumberFormat('vi-VN').format(raw);
-  } else {
-    input.value = '';
-  }
-}
-
 function attachMoneyInput(input, onChange) {
-  input.classList.add('money-input');
-  // ✅ Format ngay khi gõ (realtime)
-  input.addEventListener('input', () => {
-    input.value = input.value.replace(/[^\d]/g,'');
-    formatMoneyRealtime(input);
-    if (onChange) onChange();
-  });
-  input.addEventListener('focus', () => { 
-    // Khi focus: bỏ format để dễ sửa
-    input.dataset.raw = input.value.replace(/\D/g,'');
-    input.value = input.dataset.raw;
-    input.select(); 
-  });
-  input.addEventListener('blur', () => {
-    formatMoneyRealtime(input);
-    if (onChange) onChange();
-  });
+input.classList.add('money-input');
+input.addEventListener('focus', () => { input.value = String(input.value).replace(/\D/g,''); input.select(); });
+input.addEventListener('blur', () => {
+const raw = String(input.value).replace(/\D/g,'');
+input.value = raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
+if (onChange) onChange();
+});
+input.addEventListener('input', () => { input.value = input.value.replace(/[^\d]/g,''); if (onChange) onChange(); });
 }
 
-// ============ ✅ FORMAT SĐT TỰ ĐỘNG ============
-// Format: 0918.123.456 (4 số đầu . 3 số . 3 số cuối)
-function formatPhone(phone) {
-  const raw = String(phone).replace(/\D/g,'');
-  if (raw.length === 0) return '';
-  if (raw.length <= 4) return raw;
-  if (raw.length <= 7) return raw.slice(0,4) + '.' + raw.slice(4);
-  return raw.slice(0,4) + '.' + raw.slice(4,7) + '.' + raw.slice(7,10);
-}
-
-function parsePhone(phone) {
-  return String(phone||'').replace(/\D/g,'');
-}
-
-function attachPhoneInput(input) {
-  input.classList.add('phone-input');
-  input.addEventListener('input', (e) => {
-    // Chỉ cho nhập số
-    let raw = parsePhone(input.value);
-    // Giới hạn 10 số
-    if (raw.length > 10) raw = raw.slice(0, 10);
-    // Format realtime
-    input.value = formatPhone(raw);
-  });
-  input.addEventListener('blur', () => {
-    const raw = parsePhone(input.value);
-    if (raw.length > 0 && raw.length !== 10) {
-      input.style.borderColor = '#ef4444';
-      input.title = 'SĐT phải đủ 10 số';
-    } else {
-      input.style.borderColor = '';
-      input.title = '';
-    }
-  });
-  input.addEventListener('focus', () => {
-    input.style.borderColor = '';
-    input.title = '';
-  });
-}
-
-// ============ VALIDATE SĐT ============
-function validatePhone(phone) {
-  const raw = parsePhone(phone);
-  if (raw.length === 0) return { valid: true, message: '' }; // Cho phép null
-  if (raw.length !== 10) return { valid: false, message: `SĐT phải đủ 10 số (hiện tại: ${raw.length} số)` };
-  return { valid: true, message: '' };
-}
-
-// ============ BIẾN TOÀN CỤC ============
 let tempXeImg = null, tempHangNhapImgs = [], tempHangXuatImgs = [];
 let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
@@ -993,7 +917,7 @@ let allNCC = [], allKH = [], allSP = [];
 async function initComboboxes() {
 const [n,k,s, khoData] = await Promise.all([
 sb.from('nha_cung_cap').select('*').order('ten'),
-sb.from('khach_hang').select('*, kho(ten)').order('ten'),
+sb.from('khach_hang').select('*').order('ten'),
 sb.from('san_pham').select('*'),
 sb.from('kho').select('*').order('ten')
 ]);
@@ -1001,12 +925,7 @@ allNCC = n.data||[]; allKH = k.data||[]; allSP = s.data||[]; allKho = khoData.da
 renderKhoDropdowns();
 }
 
-function getKhoName(khoId) {
-if (!khoId) return 'Chung';
-const k = allKho.find(x => x.id === khoId);
-return k ? k.ten : 'Chung';
-}
-
+// ✅ SỬA: Chỉ render dropdown, bỏ badge và labels
 function renderKhoDropdowns() {
 const dropdownIds = ['currentKhoSelect', 'nkKho', 'xkKho'];
 dropdownIds.forEach(id => {
@@ -1016,38 +935,12 @@ if (id === 'currentKhoSelect') {
 const currentValue = el.value || currentKhoId;
 el.innerHTML = `<option value="all">🌐 Tất cả kho</option>` +
 allKho.map(k => `<option value="${k.id}" ${k.id === currentValue ? 'selected' : ''}>${k.ten}</option>`).join('');
-const badge = document.getElementById('currentKhoBadge');
-if (badge) {
-if (currentValue === 'all') badge.textContent = '🌐 Tất cả kho';
-else {
-const currentKho = allKho.find(k => k.id === currentValue);
-badge.textContent = currentKho ? '🏪 ' + currentKho.ten : '-';
-}
-}
 } else {
 const currentValue = el.value || currentKhoId;
 el.innerHTML = allKho.map(k =>
 `<option value="${k.id}" ${k.id === (currentValue === 'all' ? allKho[0]?.id : currentValue) ? 'selected' : ''}>${k.ten}</option>`
 ).join('');
 }
-});
-const khKhoSelect = document.getElementById('khKho');
-if (khKhoSelect) {
-const currentKhKho = khKhoSelect.value || '';
-khKhoSelect.innerHTML = '<option value="">-- 🌐 Chung (tất cả kho) --</option>' +
-allKho.map(k => `<option value="${k.id}" ${k.id === currentKhKho ? 'selected' : ''}>🏪 ${k.ten}</option>`).join('');
-}
-const labels = {
-dashKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
-nkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
-xkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
-tkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
-cnNccKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
-cnKhKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || '')
-};
-Object.entries(labels).forEach(([id, text]) => {
-const el = document.getElementById(id);
-if (el) el.textContent = text ? `🔍 ${text}` : '';
 });
 }
 
@@ -1066,28 +959,16 @@ const input = document.getElementById(inputId);
 const list = document.getElementById(listId);
 const val = input.value.trim();
 const nval = removeDiacritics(val);
-
-let filteredItems = items;
-if (type === 'kh' && inputId === 'xkKHInput') {
-const khoId = xkKho.value || currentKhoId;
-if (khoId && khoId !== 'all') {
-filteredItems = items.filter(i => !i.kho_id || i.kho_id === khoId);
-}
-}
-
-let matches = nval.length === 0 ? filteredItems : filteredItems.filter(i =>
+let matches = nval.length === 0 ? items : items.filter(i =>
 removeDiacritics(i.ten).includes(nval) || removeDiacritics(i.dia_chi||'').includes(nval) || removeDiacritics(i.so_dien_thoai||'').includes(nval));
 const exact = matches.find(i => removeDiacritics(i.ten) === nval && nval.length > 0);
 let html = '';
 if (nval.length >= 2 && !exact) html += `<div class="combobox-add-new" onclick="quickAdd('${type}','${val.replace(/'/g,"\\'")}')">➕ Thêm mới: "${toUpper(val)}"</div>`;
 if (matches.length === 0) html += '<div class="combobox-item text-gray-400">Không tìm thấy</div>';
 else matches.slice(0,20).forEach(i => {
-// ✅ Hiển thị SĐT đã format
-const formattedPhone = i.so_dien_thoai ? formatPhone(i.so_dien_thoai) : '';
 html += `<div class="combobox-item" onclick="selectCombobox('${inputId}','${listId}','${hiddenId}','${i.id}','${i.ten.replace(/'/g,"\\'")}','${(i.so_dien_thoai||'').replace(/'/g,"\\'")}','${(i.dia_chi||'').replace(/'/g,"\\'")}')">
-<div class="font-bold text-gray-900 text-[15px]">${i.ten}</div>
-<div class="text-xs text-gray-500 mt-1">📍 ${i.dia_chi||'Chưa có địa chỉ'}${formattedPhone?' • ☎️ '+formattedPhone:''}</div>
-</div>`;
+<div class="font-bold text-gray-900">${i.ten}</div>
+<div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎ '+i.so_dien_thoai:''}</div></div>`;
 });
 list.innerHTML = html;
 list.classList.add('active');
@@ -1097,20 +978,12 @@ function selectCombobox(inputId, listId, hiddenId, id, ten, sdt, diachi) {
 document.getElementById(inputId).value = ten;
 document.getElementById(hiddenId).value = id;
 document.getElementById(listId).classList.remove('active');
-if (inputId === 'xkKHInput') { 
-  document.getElementById('xkSDT').value = sdt ? formatPhone(sdt) : ''; 
-  document.getElementById('xkDiaChi').value = diachi; 
-}
+if (inputId === 'xkKHInput') { document.getElementById('xkSDT').value = sdt; document.getElementById('xkDiaChi').value = diachi; }
 }
 
 async function quickAdd(type, ten) {
 const table = type==='ncc' ? 'nha_cung_cap' : 'khach_hang';
-const payload = { ten: toUpper(ten) };
-if (type === 'kh') {
-const khoId = (typeof xkKho !== 'undefined' && xkKho.value) ? xkKho.value : (currentKhoId !== 'all' ? currentKhoId : null);
-if (khoId) payload.kho_id = khoId;
-}
-const { data, error } = await sb.from(table).insert(payload).select().single();
+const { data, error } = await sb.from(table).insert({ ten: toUpper(ten) }).select().single();
 if (error) return alert('Lỗi: ' + error.message);
 await initComboboxes();
 if (type==='ncc') selectCombobox('nkNCCInput','nkNCCList','nkNCCId', data.id, data.ten, '', '');
@@ -1588,9 +1461,7 @@ const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ten)'
 xkKho.value = px.kho_id || currentKhoId;
 await refreshXuatKhoInventory();
 xkKHInput.value = px.khach_hang?.ten||''; xkKHId.value = px.khach_hang_id;
-// ✅ Format SĐT khi load
-xkSDT.value = px.khach_hang?.so_dien_thoai ? formatPhone(px.khach_hang.so_dien_thoai) : '';
-xkDiaChi.value = px.khach_hang?.dia_chi||'';
+xkSDT.value = px.khach_hang?.so_dien_thoai||''; xkDiaChi.value = px.khach_hang?.dia_chi||'';
 xkNgay.value = px.ngay_xuat; xkThanhToan.value = px.trang_thai_thanh_toan; xkGhiChu.value = px.ghi_chu||'';
 xkChiTiet.innerHTML='';
 for (const it of items) await addXuatKhoRow(it.san_pham_id, it.ncc_id, it.so_luong, it.don_gia);
@@ -1746,7 +1617,7 @@ viewXuatContent.innerHTML = `
 <div><b>Mã phiếu:</b> ${px.ma_phieu}</div><div><b>Ngày:</b> ${px.ngay_xuat}</div>
 <div><b>Kho:</b> <span class="kho-badge">${px.kho?.ten||'-'}</span></div>
 <div><b>Khách:</b> ${px.khach_hang?.ten||'-'}</div>
-<div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai ? formatPhone(px.khach_hang.so_dien_thoai) : '-'}</div>
+<div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai||'-'}</div>
 <div class="col-span-2"><b>Địa chỉ:</b> ${px.khach_hang?.dia_chi||'-'}</div>
 <div><b>Thanh toán:</b> ${statusText[px.trang_thai_thanh_toan]||'-'}</div>
 <div class="col-span-2"><b>Ghi chú:</b> ${px.ghi_chu||'-'}</div>
@@ -1806,7 +1677,7 @@ cnNccNhap.textContent = fmt(f.reduce((s,r)=>s+(r.tong_nhap||0),0));
 cnNccTT.textContent = fmt(f.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
 congNoNCCTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
 <td class="p-2 font-semibold">${r.ten}</td>
-<td class="p-2">${r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-'}</td>
+<td class="p-2">${r.so_dien_thoai||'-'}</td>
 <td class="p-2 text-right text-blue-700">${fmt(r.tong_nhap)}</td>
 <td class="p-2 text-right text-green-700">${fmt(r.tong_thanh_toan)}</td>
 <td class="p-2 text-right debt-positive">${fmt(r.con_no)}</td>
@@ -1931,7 +1802,7 @@ const html = `
 <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THANH TOÁN NCC<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan}</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">NHÀ CUNG CẤP:</b> ${ls.nha_cung_cap?.ten||'-'}<br>
-<b>Điện thoại:</b> ${ls.nha_cung_cap?.so_dien_thoai ? formatPhone(ls.nha_cung_cap.so_dien_thoai) : '-'}<br>
+<b>Điện thoại:</b> ${ls.nha_cung_cap?.so_dien_thoai||'-'}<br>
 <b>Địa chỉ:</b> ${ls.nha_cung_cap?.dia_chi||'-'}<br>
 <b>MST:</b> ${ls.nha_cung_cap?.ma_so_thue||'-'}
 </div>
@@ -1984,7 +1855,7 @@ const html = `
 <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ NCC<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()}</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">NHÀ CUNG CẤP:</b> ${ncc?.ten||'-'}<br>
-<b>Điện thoại:</b> ${ncc?.so_dien_thoai ? formatPhone(ncc.so_dien_thoai) : '-'} | <b>Địa chỉ:</b> ${ncc?.dia_chi||'-'}<br>
+<b>Điện thoại:</b> ${ncc?.so_dien_thoai||'-'} | <b>Địa chỉ:</b> ${ncc?.dia_chi||'-'}<br>
 <b>MST:</b> ${ncc?.ma_so_thue||'-'}
 </div>
 <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:15px;">
@@ -2018,7 +1889,7 @@ await exportPdf(html, `SoCongNo_NCC_${ncc?.ten||''}.pdf`);
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 async function loadCongNoKH() {
 const q = searchCNkh?.value || '';
-const { data: khAll } = await sb.from('khach_hang').select('*, kho(ten)');
+const { data: khAll } = await sb.from('khach_hang').select('*');
 const { data: phieuXuatAll } = await sb.from('phieu_xuat').select('khach_hang_id, tong_tien, trang_thai_thanh_toan, kho_id');
 const { data: phieuTTAll } = await sb.from('phieu_thanh_toan_kh').select('khach_hang_id, so_tien');
 let phieuXuat = phieuXuatAll || [];
@@ -2033,7 +1904,6 @@ if (khMap[p.khach_hang_id]) { khMap[p.khach_hang_id].tong_thanh_toan += (p.so_ti
 });
 let f = Object.values(khMap).map(r => ({
 ...r, con_no: r.tong_xuat - r.tong_thanh_toan,
-ten_kho: r.kho?.ten || '🌐 Chung',
 tong_xuat_str: fmtNum(r.tong_xuat), tong_thanh_toan_str: fmtNum(r.tong_thanh_toan),
 con_no_str: fmtNum(r.tong_xuat - r.tong_thanh_toan)
 }));
@@ -2047,8 +1917,7 @@ cnKhXuat.textContent = fmt(f.reduce((s,r)=>s+(r.tong_xuat||0),0));
 cnKhTT.textContent = fmt(f.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
 congNoKHTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
 <td class="p-2 font-semibold">${r.ten}</td>
-<td><span class="kho-badge-sm">${r.ten_kho}</span></td>
-<td class="p-2">${r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-'}</td>
+<td class="p-2">${r.so_dien_thoai||'-'}</td>
 <td class="p-2 text-right text-blue-700">${fmt(r.tong_xuat)}</td>
 <td class="p-2 text-right text-green-700">${fmt(r.tong_thanh_toan)}</td>
 <td class="p-2 text-right debt-positive">${fmt(r.con_no)}</td>
@@ -2057,7 +1926,7 @@ congNoKHTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-5
 <button onclick="openThanhToanKH('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💰 Thu tiền</button>
 <button onclick="viewLichSuKH('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
 </td></tr>`).join('')
-|| '<tr><td colspan="8" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
+|| '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
 }
 async function openThanhToanKH(khId, editId = null) {
 const { data: kh } = await sb.from('khach_hang').select('*').eq('id', khId).single();
@@ -2173,7 +2042,7 @@ const html = `
 <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THU TIỀN KH<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan}</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">KHÁCH HÀNG:</b> ${ls.khach_hang?.ten||'-'}<br>
-<b>Điện thoại:</b> ${ls.khach_hang?.so_dien_thoai ? formatPhone(ls.khach_hang.so_dien_thoai) : '-'}<br>
+<b>Điện thoại:</b> ${ls.khach_hang?.so_dien_thoai||'-'}<br>
 <b>Địa chỉ:</b> ${ls.khach_hang?.dia_chi||'-'}<br>
 <b>Email:</b> ${ls.khach_hang?.email||'-'}
 </div>
@@ -2226,7 +2095,7 @@ const html = `
 <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ KH<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()}</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">KHÁCH HÀNG:</b> ${kh?.ten||'-'}<br>
-<b>Điện thoại:</b> ${kh?.so_dien_thoai ? formatPhone(kh.so_dien_thoai) : '-'} | <b>Địa chỉ:</b> ${kh?.dia_chi||'-'}<br>
+<b>Điện thoại:</b> ${kh?.so_dien_thoai||'-'} | <b>Địa chỉ:</b> ${kh?.dia_chi||'-'}<br>
 <b>Email:</b> ${kh?.email||'-'}
 </div>
 <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:15px;">
@@ -2266,74 +2135,44 @@ if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.te
 ExcelFilter.setRows('ncc', f);
 const filtered = ExcelFilter.applyFilters('ncc');
 nccTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
-<td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-'}</td><td>${r.dia_chi_display}</td>
+<td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi_display}</td>
 <td class="text-center"><button onclick="editNCC('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button></td></tr>`).join('')
 || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
 }
 function openNCCModal() { nccForm.reset(); nccId.value=''; openModal('nccModal'); }
 async function editNCC(id) {
 const { data } = await sb.from('nha_cung_cap').select('*').eq('id', id).single();
-nccId.value=id; nccTen.value=data.ten; 
-nccSDT.value = data.so_dien_thoai ? formatPhone(data.so_dien_thoai) : '';
-nccDiaChi.value=data.dia_chi||''; nccMST.value=data.ma_so_thue||'';
+nccId.value=id; nccTen.value=data.ten; nccSDT.value=data.so_dien_thoai||''; nccDiaChi.value=data.dia_chi||''; nccMST.value=data.ma_so_thue||'';
 openModal('nccModal');
 }
 nccForm.onsubmit = async e => {
 e.preventDefault();
-// ✅ Validate SĐT
-const phoneValidation = validatePhone(nccSDT.value);
-if (!phoneValidation.valid) {
-  alert('❌ ' + phoneValidation.message);
-  nccSDT.focus();
-  return;
-}
-const p = { ten: toUpper(nccTen.value), so_dien_thoai: parsePhone(nccSDT.value) || null, dia_chi: nccDiaChi.value, ma_so_thue: nccMST.value };
+const p = { ten: toUpper(nccTen.value), so_dien_thoai: nccSDT.value, dia_chi: nccDiaChi.value, ma_so_thue: nccMST.value };
 const { error } = nccId.value ? await sb.from('nha_cung_cap').update(p).eq('id', nccId.value) : await sb.from('nha_cung_cap').insert(p);
 if (error) return alert(error.message);
 closeModal('nccModal'); loadNCC(); await initComboboxes();
 };
-
-// ✅ SỬA: loadKH hiển thị cột kho + format SĐT
 async function loadKH() {
 const q = searchKH.value||'';
-const { data } = await sb.from('khach_hang').select('*, kho(ten)').order('ten');
-let f = (data||[]).map(r => ({...r, dia_chi_display: r.dia_chi || '(chưa có)', ten_kho: r.kho?.ten || '🌐 Chung'}));
+const { data } = await sb.from('khach_hang').select('*').order('ten');
+let f = (data||[]).map(r => ({...r, dia_chi_display: r.dia_chi || '(chưa có)'}));
 if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq)); }
 ExcelFilter.setRows('khach_hang', f);
 const filtered = ExcelFilter.applyFilters('khach_hang');
 khachHangTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
-<td class="p-2 font-semibold">${r.ten}</td>
-<td><span class="kho-badge-sm">${r.ten_kho}</span></td>
-<td>${r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-'}</td>
-<td>${r.dia_chi_display}</td>
+<td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi_display}</td>
 <td class="text-center"><button onclick="editKH('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button></td></tr>`).join('')
-|| '<tr><td colspan="5" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
+|| '<tr><td colspan="4" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
 }
-function openKHModal() { khForm.reset(); khId.value=''; if(khKho) khKho.value=''; openModal('khModal'); }
+function openKHModal() { khForm.reset(); khId.value=''; openModal('khModal'); }
 async function editKH(id) {
 const { data } = await sb.from('khach_hang').select('*').eq('id', id).single();
-khId.value=id; khTen.value=data.ten; 
-khSDT.value = data.so_dien_thoai ? formatPhone(data.so_dien_thoai) : '';
-khDiaChi.value=data.dia_chi||''; khEmail.value=data.email||'';
-if(khKho) khKho.value = data.kho_id || '';
+khId.value=id; khTen.value=data.ten; khSDT.value=data.so_dien_thoai||''; khDiaChi.value=data.dia_chi||''; khEmail.value=data.email||'';
 openModal('khModal');
 }
 khForm.onsubmit = async e => {
 e.preventDefault();
-// ✅ Validate SĐT
-const phoneValidation = validatePhone(khSDT.value);
-if (!phoneValidation.valid) {
-  alert('❌ ' + phoneValidation.message);
-  khSDT.focus();
-  return;
-}
-const p = { 
-  ten: toUpper(khTen.value), 
-  so_dien_thoai: parsePhone(khSDT.value) || null, 
-  dia_chi: khDiaChi.value, 
-  email: khEmail.value, 
-  kho_id: khKho.value || null 
-};
+const p = { ten: toUpper(khTen.value), so_dien_thoai: khSDT.value, dia_chi: khDiaChi.value, email: khEmail.value };
 const { error } = khId.value ? await sb.from('khach_hang').update(p).eq('id', khId.value) : await sb.from('khach_hang').insert(p);
 if (error) return alert(error.message);
 closeModal('khModal'); loadKH(); await initComboboxes();
@@ -2407,17 +2246,11 @@ const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(ten, so_d
 const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
 await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, ten_kho: px.kho?.ten, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
-
 setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
-
 document.addEventListener('DOMContentLoaded', () => {
 attachMoneyInput(ttNccSoTien);
 attachMoneyInput(ttKhSoTien);
-// ✅ Attach phone input cho modal KH và NCC
-attachPhoneInput(khSDT);
-attachPhoneInput(nccSDT);
 });
-
 document.addEventListener('click', e => {
 const icon = e.target.closest('.filter-icon');
 if (icon) {
@@ -2430,10 +2263,10 @@ san_pham: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, so_voi: { fn: r => r
 nhap_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_nhap: { fn: r => r.ngay_nhap }, ten_kho: { fn: r => r.ten_kho }, ncc_ten: { fn: r => r.ncc_ten }, tong_tien: { fn: r => r.tong_tien_str } },
 xuat_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_xuat: { fn: r => r.ngay_xuat }, ten_kho: { fn: r => r.ten_kho }, kh_ten: { fn: r => r.kh_ten }, tong_tien: { fn: r => r.tong_tien_str }, trang_thai: { fn: r => r.trang_thai } },
 ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, thanh_tien: { fn: r => r.thanh_tien } },
-cong_no_ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-' }, tong_nhap: { fn: r => r.tong_nhap_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
-cong_no_kh: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
-ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-' }, dia_chi: { fn: r => r.dia_chi_display } },
-khach_hang: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai ? formatPhone(r.so_dien_thoai) : '-' }, dia_chi: { fn: r => r.dia_chi_display } }
+cong_no_ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_nhap: { fn: r => r.tong_nhap_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
+cong_no_kh: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
+ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } },
+khach_hang: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } }
 };
 const colConfig = config[tableId]?.[colId];
 if (colConfig) ExcelFilter.showDropdown(tableId, colId, icon, colConfig.fn);
@@ -2447,15 +2280,6 @@ xkKHInput.addEventListener('focus', () => renderCombobox('xkKHInput','xkKHList',
 xkKHInput.addEventListener('input', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
 xkKho.addEventListener('change', async () => {
 await refreshXuatKhoInventory();
-const khId = xkKHId.value;
-if (khId) {
-const kh = allKH.find(k => k.id === khId);
-const khoId = xkKho.value || currentKhoId;
-if (kh && kh.kho_id && kh.kho_id !== khoId && khoId !== 'all') {
-xkKHInput.value = ''; xkKHId.value = ''; xkSDT.value = ''; xkDiaChi.value = '';
-alert('⚠️ Khách hàng không thuộc kho này đã được bỏ chọn');
-}
-}
 });
 loadDashboard();
 })();
