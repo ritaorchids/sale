@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.3</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v13.4</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -70,6 +70,7 @@
   .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
   .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
   .duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
+  .kho-filter-label { background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; border: 1px solid #fcd34d; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -79,7 +80,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v13.3 - Đa kho</p>
+      <p class="text-xs text-pink-200">Quản lý v13.4 - Đa kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -96,7 +97,7 @@
   </aside>
 
   <main class="flex-1 ml-64 p-6">
-    <!-- KHO SELECTOR -->
+    <!-- KHO SELECTOR GLOBAL -->
     <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
       <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
       <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" 
@@ -110,7 +111,9 @@
 
     <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">
+        📊 Tổng quan kho <span id="dashKhoLabel" class="kho-filter-label"></span>
+      </h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-5 border-l-4 border-pink-500"><p class="text-gray-500 text-sm">Tổng loại SP</p><p id="statProducts" class="text-3xl font-bold text-pink-700 mt-2">0</p></div>
         <div class="card p-5 border-l-4 border-green-500"><p class="text-gray-500 text-sm">Tổng tồn (chậu)</p><p id="statStock" class="text-3xl font-bold text-green-700 mt-2">0</p></div>
@@ -119,7 +122,7 @@
       </div>
       <div class="card p-5">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC <span id="dashKhoLabel" class="text-xs font-normal text-gray-500"></span></h3>
+          <h3 class="font-bold text-pink-900">📋 Tồn kho theo NCC</h3>
           <input id="searchDashboard" onkeyup="loadDashboardTable()" placeholder="🔍 Tìm kiếm..." class="p-2 border rounded-lg w-64">
         </div>
         <div id="filterBar-dashboard" class="filter-bar"></div>
@@ -138,7 +141,7 @@
       </div>
     </div>
 
-    <!-- SẢN PHẨM (KHÔNG HIỂN THỊ KHO) -->
+    <!-- SẢN PHẨM (KHÔNG CÓ DROPDOWN KHO - TỔNG TỒN TẤT CẢ KHO) -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho, trùng = Tên + Số vòi)</span></h2>
@@ -161,10 +164,12 @@
       </div>
     </div>
 
-    <!-- NHẬP KHO -->
+    <!-- NHẬP KHO (CÓ DROPDOWN KHO) -->
     <div id="nhap_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">📥 Phiếu nhập kho</h2>
+        <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">
+          📥 Phiếu nhập kho <span id="nkKhoLabel" class="kho-filter-label"></span>
+        </h2>
         <button onclick="openNhapKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu nhập</button>
       </div>
       <div class="card p-4">
@@ -183,10 +188,12 @@
       </div>
     </div>
 
-    <!-- XUẤT KHO -->
+    <!-- XUẤT KHO (CÓ DROPDOWN KHO) -->
     <div id="xuat_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-2xl font-bold text-pink-900">📤 Phiếu xuất kho</h2>
+        <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">
+          📤 Phiếu xuất kho <span id="xkKhoLabel" class="kho-filter-label"></span>
+        </h2>
         <button onclick="openXuatKhoModal()" class="btn-primary text-white px-4 py-2 rounded-lg shadow">+ Lập phiếu xuất</button>
       </div>
       <div class="card p-4">
@@ -206,9 +213,11 @@
       </div>
     </div>
 
-    <!-- TỒN KHO -->
+    <!-- TỒN KHO (CÓ DROPDOWN KHO, KHÔNG CÓ CỘT GIÁ BÁN) -->
     <div id="ton_kho" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">📦 Tồn kho theo NCC & Kho</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">
+        📦 Tồn kho theo NCC & Kho <span id="tkKhoLabel" class="kho-filter-label"></span>
+      </h2>
       <div class="card p-4">
         <div id="filterBar-ton_kho" class="filter-bar"></div>
         <div class="overflow-x-auto"><table class="w-full text-sm">
@@ -219,7 +228,6 @@
             <th class="p-2">Nhà cung cấp <span class="filter-icon" data-table="ton_kho" data-col="ten_ncc">🔽</span></th>
             <th class="p-2">Tồn <span class="filter-icon" data-table="ton_kho" data-col="so_luong_ton">🔽</span></th>
             <th class="p-2">Giá nhập cuối <span class="filter-icon" data-table="ton_kho" data-col="gia_nhap_cuoi">🔽</span></th>
-            <th class="p-2">Giá bán <span class="filter-icon" data-table="ton_kho" data-col="gia_ban">🔽</span></th>
             <th class="p-2">Thành tiền <span class="filter-icon" data-table="ton_kho" data-col="thanh_tien">🔽</span></th>
           </tr></thead>
           <tbody id="tonKhoTable"></tbody>
@@ -227,9 +235,11 @@
       </div>
     </div>
 
-    <!-- CÔNG NỢ NCC -->
+    <!-- CÔNG NỢ NCC (CÓ DROPDOWN KHO, ẨN DÒNG = 0) -->
     <div id="cong_no_ncc" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">💼 Công nợ Nhà cung cấp</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">
+        💼 Công nợ Nhà cung cấp <span id="cnNccKhoLabel" class="kho-filter-label"></span>
+      </h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ NCC</p><p id="cnNccTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
         <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số NCC có công nợ</p><p id="cnNccCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
@@ -238,7 +248,7 @@
       </div>
       <div class="card p-4">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-pink-900">📋 Danh sách công nợ theo NCC</h3>
+          <h3 class="font-bold text-pink-900">📋 Danh sách NCC có giao dịch</h3>
           <input id="searchCNncc" onkeyup="loadCongNoNCC()" placeholder="🔍 Tìm NCC..." class="p-2 border rounded-lg w-64">
         </div>
         <div id="filterBar-cong_no_ncc" class="filter-bar"></div>
@@ -257,9 +267,11 @@
       </div>
     </div>
 
-    <!-- CÔNG NỢ KH -->
+    <!-- CÔNG NỢ KH (CÓ DROPDOWN KHO, ẨN DÒNG = 0) -->
     <div id="cong_no_kh" class="tab-content">
-      <h2 class="text-2xl font-bold text-pink-900 mb-4">💰 Công nợ Khách hàng</h2>
+      <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">
+        💰 Công nợ Khách hàng <span id="cnKhKhoLabel" class="kho-filter-label"></span>
+      </h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-5 border-l-4 border-red-500"><p class="text-gray-500 text-sm">Tổng công nợ KH</p><p id="cnKhTotal" class="text-3xl font-bold text-red-700 mt-2">0đ</p></div>
         <div class="card p-5 border-l-4 border-orange-500"><p class="text-gray-500 text-sm">Số KH có công nợ</p><p id="cnKhCount" class="text-3xl font-bold text-orange-700 mt-2">0</p></div>
@@ -268,7 +280,7 @@
       </div>
       <div class="card p-4">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-pink-900">📋 Danh sách công nợ theo KH</h3>
+          <h3 class="font-bold text-pink-900">📋 Danh sách KH có giao dịch</h3>
           <input id="searchCNkh" onkeyup="loadCongNoKH()" placeholder="🔍 Tìm KH..." class="p-2 border rounded-lg w-64">
         </div>
         <div id="filterBar-cong_no_kh" class="filter-bar"></div>
@@ -402,7 +414,6 @@
         <div class="grid grid-cols-2 gap-3">
           <div><label class="text-sm font-medium">Số tiền thanh toán ngay</label>
             <input type="text" id="nkThanhToanNgay" class="w-full p-2 border rounded money-input" placeholder="0" oninput="updateConNoNhap()">
-            <p class="text-xs text-gray-500 mt-1">Nếu > 0 sẽ tự động ghi nhận thanh toán cho NCC</p>
           </div>
           <div><label class="text-sm font-medium">Hình thức</label>
             <select id="nkHinhThucTT" class="w-full p-2 border rounded">
@@ -520,7 +531,6 @@
         <div class="grid grid-cols-2 gap-3">
           <div><label class="text-sm font-medium">Số tiền thu ngay</label>
             <input type="text" id="xkThuNgay" class="w-full p-2 border rounded money-input" placeholder="0" oninput="updateConNoXuat()">
-            <p class="text-xs text-gray-500 mt-1">Nếu > 0 sẽ tự động ghi nhận thu tiền từ KH</p>
           </div>
           <div><label class="text-sm font-medium">Hình thức</label>
             <select id="xkHinhThucThu" class="w-full p-2 border rounded">
@@ -790,10 +800,9 @@ let tempTtNccImg = null, tempTtKhImg = null;
 let currentViewNhapId = null, currentViewXuatId = null;
 let currentTtNccId = null, currentTtKhId = null;
 let allKho = [];
-// ✅ SỬA: Mặc định = 'all' (tất cả kho)
-let currentKhoId = 'all';
+let currentKhoId = 'all'; // Mặc định = Tất cả kho
 
-// ============ WATERMARK 3 DÒNG ============
+// ============ WATERMARK ============
 async function addWatermark(file, khoTen) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -984,7 +993,7 @@ async function initComboboxes() {
   renderKhoDropdowns();
 }
 
-// ✅ SỬA: Thêm option "Tất cả kho"
+// ✅ SỬA: Render dropdown kho global + modal
 function renderKhoDropdowns() {
   const dropdownIds = ['currentKhoSelect', 'nkKho', 'xkKho'];
   dropdownIds.forEach(id => {
@@ -992,7 +1001,6 @@ function renderKhoDropdowns() {
     if (!el) return;
     
     if (id === 'currentKhoSelect') {
-      // Dropdown header: có option "Tất cả kho"
       const currentValue = el.value || currentKhoId;
       el.innerHTML = `<option value="all">🌐 Tất cả kho</option>` + 
         allKho.map(k => `<option value="${k.id}" ${k.id === currentValue ? 'selected' : ''}>${k.ten}</option>`).join('');
@@ -1005,7 +1013,6 @@ function renderKhoDropdowns() {
         }
       }
     } else {
-      // Dropdown trong modal nhập/xuất: chỉ hiện các kho cụ thể
       const currentValue = el.value || currentKhoId;
       el.innerHTML = allKho.map(k => 
         `<option value="${k.id}" ${k.id === (currentValue === 'all' ? allKho[0]?.id : currentValue) ? 'selected' : ''}>${k.ten}</option>`
@@ -1013,21 +1020,24 @@ function renderKhoDropdowns() {
     }
   });
   
-  // Cập nhật label trong tab Tổng quan
-  const dashLabel = document.getElementById('dashKhoLabel');
-  if (dashLabel) {
-    if (currentKhoId === 'all') dashLabel.textContent = '(Tất cả kho)';
-    else {
-      const kho = allKho.find(k => k.id === currentKhoId);
-      dashLabel.textContent = kho ? `(${kho.ten})` : '';
-    }
-  }
+  // ✅ CẬP NHẬT LABEL TẤT CẢ TAB
+  const labels = {
+    dashKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
+    nkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
+    xkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
+    tkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
+    cnNccKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
+    cnKhKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || '')
+  };
+  Object.entries(labels).forEach(([id, text]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text ? `🔍 ${text}` : '';
+  });
 }
 
 function changeCurrentKho(khoId) {
   currentKhoId = khoId;
   renderKhoDropdowns();
-  // Reload tab đang active
   const activeTab = document.querySelector('.tab-content.active')?.id;
   if (activeTab) {
     const el = document.querySelector(`[onclick*="'${activeTab}'"]`);
@@ -1132,26 +1142,165 @@ spTen.addEventListener('focus', renderSPTenCombobox);
 spTen.addEventListener('blur', () => setTimeout(() => spTenList.classList.remove('active'), 200));
 spSoVoi.addEventListener('change', () => { if (spTen.value.trim()) renderSPTenCombobox(); });
 
-// ============ TỔNG QUAN (LỌC THEO KHO + ẨN TỒN = 0) ============
+async function openSanPhamModal() {
+  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
+  spModalTitle.textContent = '🌺 Thêm sản phẩm'; 
+  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+async function editSanPham(id) {
+  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
+  if (!data) return;
+  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
+  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
+  spModalTitle.textContent = '✏️ Sửa sản phẩm'; 
+  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
+  openModal('sanPhamModal');
+}
+
+sanPhamForm.onsubmit = async e => {
+  e.preventDefault();
+  const upperTen = toUpper(spTen.value), editId = spId.value;
+  const currentSoVoi = +spSoVoi.value;
+  if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
+    alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!`); 
+    spTen.focus(); return; 
+  }
+  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
+  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
+  if (error) return alert('Lỗi: ' + error.message);
+  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
+};
+
+// ============ EXCEL FILTER SYSTEM ============
+const ExcelFilter = {
+  state: {}, rawRows: {},
+  init(tableId) { if (!this.state[tableId]) this.state[tableId] = {}; if (!this.rawRows[tableId]) this.rawRows[tableId] = []; },
+  setRows(tableId, rows) { this.init(tableId); this.rawRows[tableId] = rows; },
+  getUniqueValues(tableId, colId, getValueFn) {
+    const rows = this.rawRows[tableId] || [];
+    const values = new Set();
+    rows.forEach(r => { const v = getValueFn ? getValueFn(r) : r[colId]; if (v !== null && v !== undefined && v !== '') values.add(String(v)); });
+    return Array.from(values).sort();
+  },
+  getActiveFilters(tableId) { return this.state[tableId] || {}; },
+  setFilter(tableId, colId, values) {
+    this.init(tableId);
+    if (values.length === 0) delete this.state[tableId][colId];
+    else this.state[tableId][colId] = new Set(values);
+    this.renderFilterBar(tableId); this.updateFilterIcons(tableId);
+  },
+  clearFilter(tableId, colId) { if (this.state[tableId]) delete this.state[tableId][colId]; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
+  clearAllFilters(tableId) { this.state[tableId] = {}; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
+  applyFilters(tableId) {
+    const filters = this.getActiveFilters(tableId);
+    const rows = this.rawRows[tableId] || [];
+    const filterKeys = Object.keys(filters);
+    if (filterKeys.length === 0) return rows;
+    return rows.filter(r => filterKeys.every(colId => { const sv = filters[colId]; return sv.has(String(r[colId] ?? '')); }));
+  },
+  updateFilterIcons(tableId) {
+    const filters = this.getActiveFilters(tableId);
+    document.querySelectorAll(`.filter-icon[data-table="${tableId}"]`).forEach(icon => {
+      const colId = icon.dataset.col;
+      const count = filters[colId]?.size || 0;
+      icon.classList.toggle('active', count > 0);
+      icon.innerHTML = count > 0 ? `🔽<span class="filter-badge">${count}</span>` : '🔽';
+    });
+  },
+  renderFilterBar(tableId) {
+    const bar = document.getElementById(`filterBar-${tableId}`);
+    if (!bar) return;
+    const filters = this.getActiveFilters(tableId);
+    const keys = Object.keys(filters);
+    if (keys.length === 0) { bar.classList.remove('active'); bar.innerHTML = ''; return; }
+    bar.classList.add('active');
+    let html = '<span class="text-pink-700 font-semibold">🎯 Đang lọc:</span>';
+    keys.forEach(colId => {
+      const count = filters[colId].size;
+      html += `<span class="filter-tag"><b>${colId}:</b> ${count} giá trị <button onclick="ExcelFilter.clearFilter('${tableId}','${colId}'); refreshCurrentTable('${tableId}')">✕</button></span>`;
+    });
+    html += `<button class="filter-clear-all" onclick="ExcelFilter.clearAllFilters('${tableId}'); refreshCurrentTable('${tableId}')">✕ Bỏ tất cả</button>`;
+    bar.innerHTML = html;
+  },
+  showDropdown(tableId, colId, iconEl, getValueFn, formatFn) {
+    document.querySelectorAll('.excel-filter-dropdown.active').forEach(d => d.remove());
+    const uniqueValues = this.getUniqueValues(tableId, colId, getValueFn);
+    const currentFilters = this.getActiveFilters(tableId);
+    const selectedValues = currentFilters[colId] || new Set(uniqueValues.map(String));
+    const dropdown = document.createElement('div');
+    dropdown.className = 'excel-filter-dropdown active';
+    dropdown.style.position = 'absolute';
+    dropdown.innerHTML = `
+      <div class="excel-filter-header"><b>${colId}</b> <span class="text-xs text-gray-500">${uniqueValues.length} giá trị</span></div>
+      <input type="text" class="excel-filter-search" placeholder="🔍 Tìm trong danh sách...">
+      <div class="excel-filter-actions">
+        <button class="btn-select-all">✓ Chọn tất cả</button>
+        <button class="btn-deselect-all">✗ Bỏ chọn</button>
+      </div>
+      <div class="excel-filter-list"></div>
+      <div class="excel-filter-footer">
+        <button class="btn-cancel-filter">Hủy</button>
+        <button class="btn-apply-filter">Áp dụng</button>
+      </div>`;
+    const rect = iconEl.getBoundingClientRect();
+    const scrollY = window.scrollY, scrollX = window.scrollX;
+    dropdown.style.left = (rect.left + scrollX) + 'px';
+    dropdown.style.top = (rect.bottom + scrollY + 4) + 'px';
+    document.body.appendChild(dropdown);
+    const listEl = dropdown.querySelector('.excel-filter-list');
+    const searchEl = dropdown.querySelector('.excel-filter-search');
+    const renderItems = (filterText = '') => {
+      const ft = filterText.toLowerCase();
+      const filtered = uniqueValues.filter(v => v.toLowerCase().includes(ft));
+      listEl.innerHTML = filtered.map(v => {
+        const isSelected = selectedValues.has(v);
+        const display = formatFn ? formatFn(v) : v;
+        return `<label class="excel-filter-item"><input type="checkbox" ${isSelected ? 'checked' : ''} data-value="${v.replace(/"/g,'&quot;')}"><span>${display}</span></label>`;
+      }).join('') || '<div class="p-3 text-center text-gray-400 text-sm">Không tìm thấy</div>';
+    };
+    renderItems();
+    searchEl.addEventListener('input', e => renderItems(e.target.value));
+    searchEl.focus();
+    dropdown.querySelector('.btn-select-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+    dropdown.querySelector('.btn-deselect-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+    dropdown.querySelector('.btn-cancel-filter').onclick = () => dropdown.remove();
+    dropdown.querySelector('.btn-apply-filter').onclick = () => {
+      const newValues = Array.from(listEl.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.dataset.value);
+      this.setFilter(tableId, colId, newValues);
+      dropdown.remove();
+      refreshCurrentTable(tableId);
+    };
+    setTimeout(() => {
+      document.addEventListener('click', function closeDropdown(e) {
+        if (!dropdown.contains(e.target) && e.target !== iconEl) { dropdown.remove(); document.removeEventListener('click', closeDropdown); }
+      });
+    }, 0);
+  }
+};
+
+function refreshCurrentTable(tableId) {
+  const refreshers = {
+    dashboard: loadDashboard, san_pham: loadSanPham, nhap_kho: loadNhapKho, xuat_kho: loadXuatKho,
+    ton_kho: loadTonKho, cong_no_ncc: loadCongNoNCC, cong_no_kh: loadCongNoKH, ncc: loadNCC, khach_hang: loadKH
+  };
+  if (refreshers[tableId]) refreshers[tableId]();
+}
+
+// ============ TỔNG QUAN ============
 async function loadDashboard() {
   const month = new Date().toISOString().slice(0,7);
-  
-  // Load dữ liệu tồn kho
   const { data: invAll } = await sb.from('view_ton_kho').select('*');
   
-  // ✅ SỬA: Filter theo kho đang chọn + ẩn tồn = 0
   let invFiltered = (invAll || []).filter(r => (r.so_luong_ton || 0) > 0);
-  if (currentKhoId !== 'all') {
-    invFiltered = invFiltered.filter(r => r.kho_id === currentKhoId);
-  }
+  if (currentKhoId !== 'all') invFiltered = invFiltered.filter(r => r.kho_id === currentKhoId);
   
-  // Stats dựa trên dữ liệu đã filter
   const uniqueSP = new Set(invFiltered.map(r => r.san_pham_id));
   statProducts.textContent = uniqueSP.size;
   statStock.textContent = invFiltered.reduce((s,r)=>s+(r.so_luong_ton||0),0)||0;
   statLow.textContent = (invFiltered.filter(r=>r.trang_thai_ton==='sap_het')||[]).length;
   
-  // Doanh thu tháng: nếu chọn kho cụ thể thì filter theo kho
   let outsQuery = sb.from('phieu_xuat').select('tong_tien').gte('ngay_xuat', month+'-01');
   if (currentKhoId !== 'all') outsQuery = outsQuery.eq('kho_id', currentKhoId);
   const { data: outs } = await outsQuery;
@@ -1162,14 +1311,11 @@ async function loadDashboard() {
 
 async function loadDashboardTable(invData = null) {
   const q = searchDashboard.value || '';
-  
-  // Nếu không có data truyền vào, load lại
   if (!invData) {
     const { data: invAll } = await sb.from('view_ton_kho').select('*');
     invData = (invAll || []).filter(r => (r.so_luong_ton || 0) > 0);
     if (currentKhoId !== 'all') invData = invData.filter(r => r.kho_id === currentKhoId);
   }
-  
   let f = invData.map(r => ({...r, so_voi: String(r.so_voi || 1) + ' vòi', so_luong_ton_str: String(r.so_luong_ton || 0)}));
   if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.ma).includes(nq) || removeDiacritics(r.ten_ncc||'').includes(nq) || removeDiacritics(r.ten_kho||'').includes(nq)); }
   f.sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
@@ -1184,7 +1330,7 @@ async function loadDashboardTable(invData = null) {
     || '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có sản phẩm nào trong kho này</td></tr>';
 }
 
-// ============ SẢN PHẨM (TỔNG TỒN TẤT CẢ KHO, KHÔNG HIỂN THỊ KHO) ============
+// ============ SẢN PHẨM ============
 async function loadSanPham() {
   const q = searchSanPham.value || '';
   const { data } = await sb.from('view_ton_theo_san_pham').select('*');
@@ -1211,38 +1357,7 @@ async function viewSanPhamDetail(spId) {
   alert(msg);
 }
 
-async function openSanPhamModal() {
-  sanPhamForm.reset(); spId.value=''; spMa.value = await generateSPCode();
-  spModalTitle.textContent = '🌺 Thêm sản phẩm'; 
-  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
-  openModal('sanPhamModal');
-}
-
-async function editSanPham(id) {
-  const { data } = await sb.from('san_pham').select('*').eq('id', id).single();
-  if (!data) return;
-  spId.value=id; spMa.value=data.ma; spTen.value=data.ten; spDVT.value=data.don_vi_tinh;
-  spSoVoi.value=data.so_voi||1; spPhanLoai.value=data.phan_loai||'Trung'; spTonToiThieu.value=data.ton_toi_thieu;
-  spModalTitle.textContent = '✏️ Sửa sản phẩm'; 
-  spTenWarning.classList.add('hidden'); spTenInfo.classList.add('hidden');
-  openModal('sanPhamModal');
-}
-
-sanPhamForm.onsubmit = async e => {
-  e.preventDefault();
-  const upperTen = toUpper(spTen.value), editId = spId.value;
-  const currentSoVoi = +spSoVoi.value;
-  if (checkDuplicateSP(spTen.value, currentSoVoi, editId)) { 
-    alert(`❌ Sản phẩm "${upperTen}" với ${currentSoVoi} vòi đã tồn tại!\n\n💡 Mỗi tên sản phẩm có thể có nhiều loại vòi khác nhau.`); 
-    spTen.focus(); return; 
-  }
-  const payload = { ma: spMa.value, ten: upperTen, don_vi_tinh: spDVT.value, so_voi: currentSoVoi, phan_loai: spPhanLoai.value, ton_toi_thieu: +spTonToiThieu.value };
-  const { error } = editId ? await sb.from('san_pham').update(payload).eq('id', editId) : await sb.from('san_pham').insert(payload);
-  if (error) return alert('Lỗi: ' + error.message);
-  closeModal('sanPhamModal'); await initComboboxes(); loadSanPham();
-};
-
-// ============ NHẬP KHO ============
+// ============ NHẬP KHO (FILTER THEO KHO) ============
 async function openNhapKhoModal(editId = null) {
   await initComboboxes();
   nhapKhoForm.reset();
@@ -1371,8 +1486,11 @@ async function deleteNhapKhoCurrent() {
   closeModal('nhapKhoModal'); loadNhapKho();
 }
 
+// ✅ SỬA: Filter theo kho đang chọn
 async function loadNhapKho() {
-  const { data } = await sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)').order('ngay_nhap',{ascending:false});
+  let query = sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)').order('ngay_nhap',{ascending:false});
+  if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
+  const { data } = await query;
   const f = (data||[]).map(r => ({...r, ncc_ten: r.nha_cung_cap?.ten || '-', ten_kho: r.kho?.ten || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
   ExcelFilter.setRows('nhap_kho', f);
   const filtered = ExcelFilter.applyFilters('nhap_kho');
@@ -1405,11 +1523,11 @@ async function viewNhapKho(id) {
       <tbody>${pn.chi_tiet_nhap.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="text-center">${i.san_pham?.so_voi||1}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(pn.tong_tien)}</td></tr></tfoot>
     </table>
-    ${allImgs.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${allImgs.length}) - Click để xem, nút ⬇ để tải về</b><div class="grid grid-cols-3 gap-2">${allImgs.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : '<p class="text-gray-400 text-sm">Không có hình ảnh</p>'}`;
+    ${allImgs.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${allImgs.length})</b><div class="grid grid-cols-3 gap-2">${allImgs.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : '<p class="text-gray-400 text-sm">Không có hình ảnh</p>'}`;
   openModal('viewNhapModal');
 }
 
-// ============ XUẤT KHO ============
+// ============ XUẤT KHO (FILTER THEO KHO) ============
 async function openXuatKhoModal(editId = null) {
   await initComboboxes();
   xuatKhoForm.reset();
@@ -1441,7 +1559,8 @@ async function loadXuatKhoToEdit(id) {
 
 async function addXuatKhoRow(preSP=null, preNCC=null, preSL=1, preDG=0) {
   const khoId = xkKho.value || currentKhoId;
-  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', khoId === 'all' ? (allKho[0]?.id || '') : khoId);
+  const realKhoId = khoId === 'all' ? (allKho[0]?.id || '') : khoId;
+  const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', realKhoId);
   const tr = document.createElement('tr'); tr.className='border-b';
   const spMap = {};
   inv?.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
@@ -1566,8 +1685,11 @@ async function deleteXuatKhoCurrent() {
   closeModal('xuatKhoModal'); loadXuatKho();
 }
 
+// ✅ SỬA: Filter theo kho đang chọn
 async function loadXuatKho() {
-  const { data } = await sb.from('phieu_xuat').select('*, khach_hang(ten), kho(ten)').order('ngay_xuat',{ascending:false});
+  let query = sb.from('phieu_xuat').select('*, khach_hang(ten), kho(ten)').order('ngay_xuat',{ascending:false});
+  if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
+  const { data } = await query;
   const statusMap = { chua_thanh_toan:'⚠️ Chưa TT', da_thanh_toan:'✅ Đã TT', thanh_toan_mot_phan:'💰 Một phần' };
   const f = (data||[]).map(r => ({...r, kh_ten: r.khach_hang?.ten || '-', ten_kho: r.kho?.ten || '-', trang_thai: statusMap[r.trang_thai_thanh_toan] || '-', tong_tien_str: fmtNum(r.tong_tien || 0)}));
   ExcelFilter.setRows('xuat_kho', f);
@@ -1606,15 +1728,16 @@ async function viewXuatKho(id) {
       <tbody>${px.chi_tiet_xuat.map(i=>`<tr class="border-t"><td class="p-2">${i.san_pham?.ten}</td><td class="p-2 text-pink-700">${i.nha_cung_cap?.ten||'-'}</td><td class="text-right">${i.so_luong}</td><td class="text-right">${fmt(i.don_gia)}</td><td class="text-right font-bold">${fmt(i.so_luong*i.don_gia)}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="bg-pink-50 font-bold"><td colspan="4" class="p-2 text-right">TỔNG:</td><td class="p-2 text-right">${fmt(px.tong_tien)}</td></tr></tfoot>
     </table>
-    ${px.hinh_anh_hang?.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${px.hinh_anh_hang.length}) - Click để xem, nút ⬇ để tải về</b><div class="grid grid-cols-3 gap-2">${px.hinh_anh_hang.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : ''}`;
+    ${px.hinh_anh_hang?.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình ảnh (${px.hinh_anh_hang.length})</b><div class="grid grid-cols-3 gap-2">${px.hinh_anh_hang.map(u=>`<div class="img-thumbnail-wrapper"><img src="${u}" class="view-img" onclick="showLightbox('${u}')"><a href="${u}" download="${u.split('/').pop()}" target="_blank" class="img-download-btn" style="top:8px;left:8px;">⬇</a></div>`).join('')}</div></div>` : ''}`;
   openModal('viewXuatModal');
 }
 
-// ============ TỒN KHO ============
+// ============ TỒN KHO (FILTER THEO KHO, KHÔNG CÓ CỘT GIÁ BÁN) ============
 async function loadTonKho() {
   const { data } = await sb.from('view_ton_kho').select('*');
-  const f = (data||[]).filter(r => (r.so_luong_ton || 0) > 0)
-    .map(r => ({...r, thanh_tien: fmtNum((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0)), gia_nhap_cuoi_str: fmtNum(r.gia_nhap_cuoi||0), gia_ban_str: fmtNum(r.gia_ban||0), so_luong_ton_str: String(r.so_luong_ton||0)}))
+  let f = (data||[]).filter(r => (r.so_luong_ton || 0) > 0);
+  if (currentKhoId !== 'all') f = f.filter(r => r.kho_id === currentKhoId);
+  f = f.map(r => ({...r, thanh_tien: fmtNum((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0)), gia_nhap_cuoi_str: fmtNum(r.gia_nhap_cuoi||0), so_luong_ton_str: String(r.so_luong_ton||0)}))
     .sort((a,b) => (b.so_luong_ton||0)-(a.so_luong_ton||0));
   ExcelFilter.setRows('ton_kho', f);
   const filtered = ExcelFilter.applyFilters('ton_kho');
@@ -1623,23 +1746,60 @@ async function loadTonKho() {
     <td><span class="kho-badge">${r.ten_kho||'-'}</span></td>
     <td class="text-pink-700 font-medium">${r.ten_ncc}</td>
     <td class="font-bold ${r.trang_thai_ton==='sap_het'?'text-red-600':'text-green-700'}">${r.so_luong_ton}</td>
-    <td>${fmt(r.gia_nhap_cuoi)}</td><td>${fmt(r.gia_ban)}</td>
+    <td>${fmt(r.gia_nhap_cuoi)}</td>
     <td class="text-pink-700 font-medium">${fmt((r.so_luong_ton||0)*(r.gia_nhap_cuoi||0))}</td></tr>`).join('')
-    || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Chưa có dữ liệu</td></tr>';
+    || '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có dữ liệu tồn kho</td></tr>';
 }
 
-// ============ CÔNG NỢ NCC ============
+// ============ CÔNG NỢ NCC (FILTER THEO KHO, ẨN DÒNG = 0) ============
 async function loadCongNoNCC() {
   const q = searchCNncc?.value || '';
-  const { data } = await sb.from('view_cong_no_ncc').select('*');
-  let f = (data||[]).map(r => ({...r, tong_nhap_str: fmtNum(r.tong_nhap||0), tong_thanh_toan_str: fmtNum(r.tong_thanh_toan||0), con_no_str: fmtNum(r.con_no||0)}));
+  
+  // Load dữ liệu gốc
+  const { data: nccAll } = await sb.from('nha_cung_cap').select('*');
+  const { data: phieuNhapAll } = await sb.from('phieu_nhap').select('ncc_id, tong_tien, kho_id');
+  const { data: phieuTTAll } = await sb.from('phieu_thanh_toan_ncc').select('ncc_id, so_tien');
+  
+  // Filter phiếu theo kho
+  let phieuNhap = phieuNhapAll || [];
+  if (currentKhoId !== 'all') phieuNhap = phieuNhap.filter(p => p.kho_id === currentKhoId);
+  
+  // Tính tong_nhap, tong_tt cho mỗi NCC
+  const nccMap = {};
+  (nccAll || []).forEach(n => { nccMap[n.id] = { ...n, tong_nhap: 0, tong_thanh_toan: 0, so_phieu_nhap: 0, so_phieu_tt: 0 }; });
+  phieuNhap.forEach(p => {
+    if (nccMap[p.ncc_id]) {
+      nccMap[p.ncc_id].tong_nhap += (p.tong_tien || 0);
+      nccMap[p.ncc_id].so_phieu_nhap++;
+    }
+  });
+  phieuTTAll.forEach(p => {
+    if (nccMap[p.ncc_id]) {
+      nccMap[p.ncc_id].tong_thanh_toan += (p.so_tien || 0);
+      nccMap[p.ncc_id].so_phieu_tt++;
+    }
+  });
+  
+  let f = Object.values(nccMap).map(r => ({
+    ...r,
+    con_no: r.tong_nhap - r.tong_thanh_toan,
+    tong_nhap_str: fmtNum(r.tong_nhap),
+    tong_thanh_toan_str: fmtNum(r.tong_thanh_toan),
+    con_no_str: fmtNum(r.tong_nhap - r.tong_thanh_toan)
+  }));
+  
+  // ✅ SỬA: Chỉ hiện NCC có tong_nhap > 0
+  f = f.filter(r => r.tong_nhap > 0);
+  
   if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq)); }
   ExcelFilter.setRows('cong_no_ncc', f);
   const filtered = ExcelFilter.applyFilters('cong_no_ncc');
-  cnNccTotal.textContent = fmt((data||[]).reduce((s,r)=>s+(r.con_no||0),0));
-  cnNccCount.textContent = (data||[]).filter(r=>r.con_no>0).length;
-  cnNccNhap.textContent = fmt((data||[]).reduce((s,r)=>s+(r.tong_nhap||0),0));
-  cnNccTT.textContent = fmt((data||[]).reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
+  cnNccTotal.textContent = fmt(f.reduce((s,r)=>s+(r.con_no||0),0));
+  cnNccCount.textContent = f.filter(r=>r.con_no>0).length;
+  cnNccNhap.textContent = fmt(f.reduce((s,r)=>s+(r.tong_nhap||0),0));
+  cnNccTT.textContent = fmt(f.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
   congNoNCCTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
     <td class="p-2 font-semibold">${r.ten}</td>
     <td class="p-2">${r.so_dien_thoai||'-'}</td>
@@ -1651,20 +1811,28 @@ async function loadCongNoNCC() {
       <button onclick="openThanhToanNCC('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💸 Thanh toán</button>
       <button onclick="viewLichSuNCC('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
     </td></tr>`).join('')
-    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có công nợ nhà cung cấp</td></tr>';
+    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có NCC nào có giao dịch</td></tr>';
 }
 
 async function openThanhToanNCC(nccId, editId = null) {
-  const { data: ncc } = await sb.from('view_cong_no_ncc').select('*').eq('id', nccId).single();
+  // Tính lại công nợ realtime
+  const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', nccId).single();
   if (!ncc) return;
+  
+  const { data: phieuNhap } = await sb.from('phieu_nhap').select('tong_tien').eq('ncc_id', nccId);
+  const { data: phieuTT } = await sb.from('phieu_thanh_toan_ncc').select('so_tien').eq('ncc_id', nccId);
+  const tongNhap = (phieuNhap||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
+  const tongTT = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
+  const conNo = tongNhap - tongTT;
+  
   currentTtNccId = nccId;
   ttNccEditId.value = editId || '';
   ttNccParentId.value = nccId;
   ttNccTitle.textContent = editId ? '✏️ Sửa phiếu thanh toán' : '💼 Lập phiếu thanh toán NCC';
   ttNccTen.textContent = ncc.ten;
-  ttNccConNo.textContent = fmt(ncc.con_no);
-  ttNccTongNhap.textContent = fmt(ncc.tong_nhap);
-  ttNccDaTT.textContent = fmt(ncc.tong_thanh_toan);
+  ttNccConNo.textContent = fmt(conNo);
+  ttNccTongNhap.textContent = fmt(tongNhap);
+  ttNccDaTT.textContent = fmt(tongTT);
   thanhToanNCCForm.reset();
   ttNccNgay.value = now();
   tempTtNccImg = null;
@@ -1724,9 +1892,13 @@ thanhToanNCCForm.onsubmit = async e => {
   if (soTien <= 0) return alert('Số tiền phải lớn hơn 0!');
   const editId = ttNccEditId.value;
   if (!editId) {
-    const { data: ncc } = await sb.from('view_cong_no_ncc').select('con_no').eq('id', currentTtNccId).single();
-    if (soTien > (ncc?.con_no || 0)) {
-      if (!confirm(`⚠️ Số tiền thanh toán (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(ncc?.con_no||0)}).\nBạn có muốn tiếp tục không?`)) return;
+    const { data: phieuNhap } = await sb.from('phieu_nhap').select('tong_tien').eq('ncc_id', currentTtNccId);
+    const { data: phieuTT } = await sb.from('phieu_thanh_toan_ncc').select('so_tien').eq('ncc_id', currentTtNccId);
+    const tongNhap = (phieuNhap||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
+    const tongTT = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
+    const conNo = tongNhap - tongTT;
+    if (soTien > conNo) {
+      if (!confirm(`⚠️ Số tiền thanh toán (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(conNo)}).\nBạn có muốn tiếp tục không?`)) return;
     }
   }
   const payload = { ncc_id: currentTtNccId, ngay_thanh_toan: ttNccNgay.value, so_tien: soTien, hinh_thuc: ttNccHinhThuc.value, noi_dung: ttNccNoiDung.value, ghi_chu: ttNccGhiChu.value, hinh_anh: tempTtNccImg };
@@ -1747,12 +1919,7 @@ async function deletePhieuTTNCC(id) {
   if (!confirm('Xóa phiếu thanh toán này? Công nợ sẽ được cập nhật lại.')) return;
   await sb.from('phieu_thanh_toan_ncc').delete().eq('id', id);
   await renderLichSuNCC(currentTtNccId);
-  const { data: ncc } = await sb.from('view_cong_no_ncc').select('*').eq('id', currentTtNccId).single();
-  if (ncc) {
-    ttNccConNo.textContent = fmt(ncc.con_no);
-    ttNccTongNhap.textContent = fmt(ncc.tong_nhap);
-    ttNccDaTT.textContent = fmt(ncc.tong_thanh_toan);
-  }
+  await openThanhToanNCC(currentTtNccId);
   loadCongNoNCC();
 }
 
@@ -1857,18 +2024,53 @@ async function inSoCongNoNCC() {
 
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
-// ============ CÔNG NỢ KH ============
+// ============ CÔNG NỢ KH (FILTER THEO KHO, ẨN DÒNG = 0) ============
 async function loadCongNoKH() {
   const q = searchCNkh?.value || '';
-  const { data } = await sb.from('view_cong_no_kh').select('*');
-  let f = (data||[]).map(r => ({...r, tong_xuat_str: fmtNum(r.tong_xuat||0), tong_thanh_toan_str: fmtNum(r.tong_thanh_toan||0), con_no_str: fmtNum(r.con_no||0)}));
+  
+  const { data: khAll } = await sb.from('khach_hang').select('*');
+  const { data: phieuXuatAll } = await sb.from('phieu_xuat').select('khach_hang_id, tong_tien, trang_thai_thanh_toan, kho_id');
+  const { data: phieuTTAll } = await sb.from('phieu_thanh_toan_kh').select('khach_hang_id, so_tien');
+  
+  // Filter phiếu xuất theo kho
+  let phieuXuat = phieuXuatAll || [];
+  if (currentKhoId !== 'all') phieuXuat = phieuXuat.filter(p => p.kho_id === currentKhoId);
+  
+  const khMap = {};
+  (khAll || []).forEach(k => { khMap[k.id] = { ...k, tong_xuat: 0, tong_thanh_toan: 0, so_phieu_xuat: 0, so_phieu_tt: 0 }; });
+  phieuXuat.forEach(p => {
+    if (khMap[p.khach_hang_id]) {
+      khMap[p.khach_hang_id].tong_xuat += (p.tong_tien || 0);
+      khMap[p.khach_hang_id].so_phieu_xuat++;
+    }
+  });
+  phieuTTAll.forEach(p => {
+    if (khMap[p.khach_hang_id]) {
+      khMap[p.khach_hang_id].tong_thanh_toan += (p.so_tien || 0);
+      khMap[p.khach_hang_id].so_phieu_tt++;
+    }
+  });
+  
+  let f = Object.values(khMap).map(r => ({
+    ...r,
+    con_no: r.tong_xuat - r.tong_thanh_toan,
+    tong_xuat_str: fmtNum(r.tong_xuat),
+    tong_thanh_toan_str: fmtNum(r.tong_thanh_toan),
+    con_no_str: fmtNum(r.tong_xuat - r.tong_thanh_toan)
+  }));
+  
+  // ✅ SỬA: Chỉ hiện KH có tong_xuat > 0
+  f = f.filter(r => r.tong_xuat > 0);
+  
   if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq)); }
   ExcelFilter.setRows('cong_no_kh', f);
   const filtered = ExcelFilter.applyFilters('cong_no_kh');
-  cnKhTotal.textContent = fmt((data||[]).reduce((s,r)=>s+(r.con_no||0),0));
-  cnKhCount.textContent = (data||[]).filter(r=>r.con_no>0).length;
-  cnKhXuat.textContent = fmt((data||[]).reduce((s,r)=>s+(r.tong_xuat||0),0));
-  cnKhTT.textContent = fmt((data||[]).reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
+  cnKhTotal.textContent = fmt(f.reduce((s,r)=>s+(r.con_no||0),0));
+  cnKhCount.textContent = f.filter(r=>r.con_no>0).length;
+  cnKhXuat.textContent = fmt(f.reduce((s,r)=>s+(r.tong_xuat||0),0));
+  cnKhTT.textContent = fmt(f.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
+  
   congNoKHTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
     <td class="p-2 font-semibold">${r.ten}</td>
     <td class="p-2">${r.so_dien_thoai||'-'}</td>
@@ -1880,20 +2082,26 @@ async function loadCongNoKH() {
       <button onclick="openThanhToanKH('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💰 Thu tiền</button>
       <button onclick="viewLichSuKH('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
     </td></tr>`).join('')
-    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có công nợ khách hàng</td></tr>';
+    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
 }
 
 async function openThanhToanKH(khId, editId = null) {
-  const { data: kh } = await sb.from('view_cong_no_kh').select('*').eq('id', khId).single();
+  const { data: kh } = await sb.from('khach_hang').select('*').eq('id', khId).single();
   if (!kh) return;
+  const { data: phieuXuat } = await sb.from('phieu_xuat').select('tong_tien').eq('khach_hang_id', khId);
+  const { data: phieuTT } = await sb.from('phieu_thanh_toan_kh').select('so_tien').eq('khach_hang_id', khId);
+  const tongXuat = (phieuXuat||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
+  const tongTT = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
+  const conNo = tongXuat - tongTT;
+  
   currentTtKhId = khId;
   ttKhEditId.value = editId || '';
   ttKhParentId.value = khId;
   ttKhTitle.textContent = editId ? '✏️ Sửa phiếu thu tiền' : '💰 Lập phiếu thu tiền từ KH';
   ttKhTen.textContent = kh.ten;
-  ttKhConNo.textContent = fmt(kh.con_no);
-  ttKhTongXuat.textContent = fmt(kh.tong_xuat);
-  ttKhDaTT.textContent = fmt(kh.tong_thanh_toan);
+  ttKhConNo.textContent = fmt(conNo);
+  ttKhTongXuat.textContent = fmt(tongXuat);
+  ttKhDaTT.textContent = fmt(tongTT);
   thanhToanKHForm.reset();
   ttKhNgay.value = now();
   tempTtKhImg = null;
@@ -1953,9 +2161,13 @@ thanhToanKHForm.onsubmit = async e => {
   if (soTien <= 0) return alert('Số tiền phải lớn hơn 0!');
   const editId = ttKhEditId.value;
   if (!editId) {
-    const { data: kh } = await sb.from('view_cong_no_kh').select('con_no').eq('id', currentTtKhId).single();
-    if (soTien > (kh?.con_no || 0)) {
-      if (!confirm(`⚠️ Số tiền thu (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(kh?.con_no||0)}).\nBạn có muốn tiếp tục không?`)) return;
+    const { data: phieuXuat } = await sb.from('phieu_xuat').select('tong_tien').eq('khach_hang_id', currentTtKhId);
+    const { data: phieuTT } = await sb.from('phieu_thanh_toan_kh').select('so_tien').eq('khach_hang_id', currentTtKhId);
+    const tongXuat = (phieuXuat||[]).reduce((s,p)=>s+(p.tong_tien||0),0);
+    const tongTT = (phieuTT||[]).reduce((s,p)=>s+(p.so_tien||0),0);
+    const conNo = tongXuat - tongTT;
+    if (soTien > conNo) {
+      if (!confirm(`⚠️ Số tiền thu (${fmt(soTien)}) vượt công nợ hiện tại (${fmt(conNo)}).\nBạn có muốn tiếp tục không?`)) return;
     }
   }
   const payload = { khach_hang_id: currentTtKhId, ngay_thanh_toan: ttKhNgay.value, so_tien: soTien, hinh_thuc: ttKhHinhThuc.value, noi_dung: ttKhNoiDung.value, ghi_chu: ttKhGhiChu.value, hinh_anh: tempTtKhImg };
@@ -1976,12 +2188,7 @@ async function deletePhieuTTKH(id) {
   if (!confirm('Xóa phiếu thu tiền này?')) return;
   await sb.from('phieu_thanh_toan_kh').delete().eq('id', id);
   await renderLichSuKH(currentTtKhId);
-  const { data: kh } = await sb.from('view_cong_no_kh').select('*').eq('id', currentTtKhId).single();
-  if (kh) {
-    ttKhConNo.textContent = fmt(kh.con_no);
-    ttKhTongXuat.textContent = fmt(kh.tong_xuat);
-    ttKhDaTT.textContent = fmt(kh.tong_thanh_toan);
-  }
+  await openThanhToanKH(currentTtKhId);
   loadCongNoKH();
 }
 
@@ -2139,121 +2346,6 @@ khForm.onsubmit = async e => {
   closeModal('khModal'); loadKH(); await initComboboxes();
 };
 
-// ============ EXCEL FILTER SYSTEM ============
-const ExcelFilter = {
-  state: {}, rawRows: {},
-  init(tableId) { if (!this.state[tableId]) this.state[tableId] = {}; if (!this.rawRows[tableId]) this.rawRows[tableId] = []; },
-  setRows(tableId, rows) { this.init(tableId); this.rawRows[tableId] = rows; },
-  getUniqueValues(tableId, colId, getValueFn) {
-    const rows = this.rawRows[tableId] || [];
-    const values = new Set();
-    rows.forEach(r => { const v = getValueFn ? getValueFn(r) : r[colId]; if (v !== null && v !== undefined && v !== '') values.add(String(v)); });
-    return Array.from(values).sort();
-  },
-  getActiveFilters(tableId) { return this.state[tableId] || {}; },
-  setFilter(tableId, colId, values) {
-    this.init(tableId);
-    if (values.length === 0) delete this.state[tableId][colId];
-    else this.state[tableId][colId] = new Set(values);
-    this.renderFilterBar(tableId); this.updateFilterIcons(tableId);
-  },
-  clearFilter(tableId, colId) { if (this.state[tableId]) delete this.state[tableId][colId]; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
-  clearAllFilters(tableId) { this.state[tableId] = {}; this.renderFilterBar(tableId); this.updateFilterIcons(tableId); },
-  applyFilters(tableId) {
-    const filters = this.getActiveFilters(tableId);
-    const rows = this.rawRows[tableId] || [];
-    const filterKeys = Object.keys(filters);
-    if (filterKeys.length === 0) return rows;
-    return rows.filter(r => filterKeys.every(colId => { const sv = filters[colId]; return sv.has(String(r[colId] ?? '')); }));
-  },
-  updateFilterIcons(tableId) {
-    const filters = this.getActiveFilters(tableId);
-    document.querySelectorAll(`.filter-icon[data-table="${tableId}"]`).forEach(icon => {
-      const colId = icon.dataset.col;
-      const count = filters[colId]?.size || 0;
-      icon.classList.toggle('active', count > 0);
-      icon.innerHTML = count > 0 ? `🔽<span class="filter-badge">${count}</span>` : '🔽';
-    });
-  },
-  renderFilterBar(tableId) {
-    const bar = document.getElementById(`filterBar-${tableId}`);
-    if (!bar) return;
-    const filters = this.getActiveFilters(tableId);
-    const keys = Object.keys(filters);
-    if (keys.length === 0) { bar.classList.remove('active'); bar.innerHTML = ''; return; }
-    bar.classList.add('active');
-    let html = '<span class="text-pink-700 font-semibold">🎯 Đang lọc:</span>';
-    keys.forEach(colId => {
-      const count = filters[colId].size;
-      html += `<span class="filter-tag"><b>${colId}:</b> ${count} giá trị <button onclick="ExcelFilter.clearFilter('${tableId}','${colId}'); refreshCurrentTable('${tableId}')">✕</button></span>`;
-    });
-    html += `<button class="filter-clear-all" onclick="ExcelFilter.clearAllFilters('${tableId}'); refreshCurrentTable('${tableId}')">✕ Bỏ tất cả</button>`;
-    bar.innerHTML = html;
-  },
-  showDropdown(tableId, colId, iconEl, getValueFn, formatFn) {
-    document.querySelectorAll('.excel-filter-dropdown.active').forEach(d => d.remove());
-    const uniqueValues = this.getUniqueValues(tableId, colId, getValueFn);
-    const currentFilters = this.getActiveFilters(tableId);
-    const selectedValues = currentFilters[colId] || new Set(uniqueValues.map(String));
-    const dropdown = document.createElement('div');
-    dropdown.className = 'excel-filter-dropdown active';
-    dropdown.style.position = 'absolute';
-    dropdown.innerHTML = `
-      <div class="excel-filter-header"><b>${colId}</b> <span class="text-xs text-gray-500">${uniqueValues.length} giá trị</span></div>
-      <input type="text" class="excel-filter-search" placeholder="🔍 Tìm trong danh sách...">
-      <div class="excel-filter-actions">
-        <button class="btn-select-all">✓ Chọn tất cả</button>
-        <button class="btn-deselect-all">✗ Bỏ chọn</button>
-      </div>
-      <div class="excel-filter-list"></div>
-      <div class="excel-filter-footer">
-        <button class="btn-cancel-filter">Hủy</button>
-        <button class="btn-apply-filter">Áp dụng</button>
-      </div>`;
-    const rect = iconEl.getBoundingClientRect();
-    const scrollY = window.scrollY, scrollX = window.scrollX;
-    dropdown.style.left = (rect.left + scrollX) + 'px';
-    dropdown.style.top = (rect.bottom + scrollY + 4) + 'px';
-    document.body.appendChild(dropdown);
-    const listEl = dropdown.querySelector('.excel-filter-list');
-    const searchEl = dropdown.querySelector('.excel-filter-search');
-    const renderItems = (filterText = '') => {
-      const ft = filterText.toLowerCase();
-      const filtered = uniqueValues.filter(v => v.toLowerCase().includes(ft));
-      listEl.innerHTML = filtered.map(v => {
-        const isSelected = selectedValues.has(v);
-        const display = formatFn ? formatFn(v) : v;
-        return `<label class="excel-filter-item"><input type="checkbox" ${isSelected ? 'checked' : ''} data-value="${v.replace(/"/g,'&quot;')}"><span>${display}</span></label>`;
-      }).join('') || '<div class="p-3 text-center text-gray-400 text-sm">Không tìm thấy</div>';
-    };
-    renderItems();
-    searchEl.addEventListener('input', e => renderItems(e.target.value));
-    searchEl.focus();
-    dropdown.querySelector('.btn-select-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
-    dropdown.querySelector('.btn-deselect-all').onclick = () => listEl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
-    dropdown.querySelector('.btn-cancel-filter').onclick = () => dropdown.remove();
-    dropdown.querySelector('.btn-apply-filter').onclick = () => {
-      const newValues = Array.from(listEl.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.dataset.value);
-      this.setFilter(tableId, colId, newValues);
-      dropdown.remove();
-      refreshCurrentTable(tableId);
-    };
-    setTimeout(() => {
-      document.addEventListener('click', function closeDropdown(e) {
-        if (!dropdown.contains(e.target) && e.target !== iconEl) { dropdown.remove(); document.removeEventListener('click', closeDropdown); }
-      });
-    }, 0);
-  }
-};
-
-function refreshCurrentTable(tableId) {
-  const refreshers = {
-    dashboard: () => loadDashboard(), san_pham: loadSanPham, nhap_kho: loadNhapKho, xuat_kho: loadXuatKho,
-    ton_kho: loadTonKho, cong_no_ncc: loadCongNoNCC, cong_no_kh: loadCongNoKH, ncc: loadNCC, khach_hang: loadKH
-  };
-  if (refreshers[tableId]) refreshers[tableId]();
-}
-
 // ============ PDF ============
 function buildPdfHtml(data, type) {
   const rows = data.items.map((it,i) => `<tr>
@@ -2274,7 +2366,6 @@ function buildPdfHtml(data, type) {
     <div style="font-family:Arial,sans-serif;background:#fff;color:#000;padding:25px;width:760px;">
       <div style="text-align:center;margin-bottom:15px;">
         <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
-        <div style="font-size:11px;color:#666;">Hotline: 0909 123 456</div>
       </div>
       <h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay} - Kho: ${data.ten_kho||'-'}</span></h2>
       <div style="background:#fdf2f8;padding:10px;border-radius:6px;margin:12px 0;font-size:13px;">
@@ -2348,7 +2439,7 @@ document.addEventListener('click', e => {
       san_pham: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, so_voi: { fn: r => r.so_voi_str }, phan_loai: { fn: r => r.phan_loai || '-' }, so_luong_ton: { fn: r => r.so_luong_ton_str } },
       nhap_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_nhap: { fn: r => r.ngay_nhap }, ten_kho: { fn: r => r.ten_kho }, ncc_ten: { fn: r => r.ncc_ten }, tong_tien: { fn: r => r.tong_tien_str } },
       xuat_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_xuat: { fn: r => r.ngay_xuat }, ten_kho: { fn: r => r.ten_kho }, kh_ten: { fn: r => r.kh_ten }, tong_tien: { fn: r => r.tong_tien_str }, trang_thai: { fn: r => r.trang_thai } },
-      ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, gia_ban: { fn: r => r.gia_ban_str }, thanh_tien: { fn: r => r.thanh_tien } },
+      ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, thanh_tien: { fn: r => r.thanh_tien } },
       cong_no_ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_nhap: { fn: r => r.tong_nhap_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
       cong_no_kh: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
       ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } },
