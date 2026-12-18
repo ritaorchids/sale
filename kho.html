@@ -2,75 +2,75 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v14.1</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v15.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%); }
-  .sidebar { background: linear-gradient(180deg, #831843 0%, #9d174d 100%); }
-  .menu-item { transition: all 0.2s; }
-  .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.15); border-left: 4px solid #fbbf24; }
-  .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-  .btn-primary { background: linear-gradient(135deg, #ec4899, #db2777); }
-  .btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
-  .modal.active { display: flex; align-items: center; justify-content: center; }
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
-  table th { background: #fdf2f8; color: #831843; position: relative; }
-  .badge { padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
-  .status-low { background: #fef2f2; color: #991b1b; }
-  .status-normal { background: #f0fdf4; color: #166534; }
-  .combobox-container { position: relative; }
-  .combobox-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); max-height: 300px; overflow-y: auto; z-index: 60; display: none; }
-  .combobox-list.active { display: block; }
-  .combobox-item { padding: 10px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
-  .combobox-item:hover { background: #fdf2f8; }
-  .combobox-add-new { padding: 10px 12px; background: #ec4899; color: white; cursor: pointer; font-weight: 600; font-size: 14px; position: sticky; top: 0; }
-  .btn-action { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; }
-  .scrollable-table { max-height: 600px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
-  .scrollable-table thead { position: sticky; top: 0; z-index: 10; background: white; }
-  .warning-duplicate { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
-  .img-upload-area { border: 2px dashed #f9a8d4; border-radius: 10px; padding: 12px; background: #fdf2f8; min-height: 100px; }
-  .img-thumbnail { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-  .img-thumbnail-wrapper { position: relative; display: inline-block; }
-  .img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; }
-  .img-download-btn { position: absolute; top: -6px; left: -6px; background: #3b82f6; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; text-decoration: none; }
-  .upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
-  .upload-btn:hover { opacity: 0.9; }
-  .money-input { text-align: right; }
-  .view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
-  .debt-positive { color: #dc2626; font-weight: 700; }
-  .debt-warning { background: #fef2f2; }
-  .filter-icon { cursor: pointer; margin-left: 4px; opacity: 0.5; transition: all 0.2s; display: inline-block; user-select: none; }
-  .filter-icon:hover { opacity: 1; transform: scale(1.1); }
-  .filter-icon.active { opacity: 1; color: #ec4899; }
-  .filter-icon .filter-badge { background: #ec4899; color: white; border-radius: 50%; font-size: 9px; padding: 1px 4px; margin-left: 2px; font-weight: bold; }
-  .excel-filter-dropdown { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); min-width: 240px; max-height: 360px; z-index: 100; display: none; overflow: hidden; }
-  .excel-filter-dropdown.active { display: block; }
-  .excel-filter-header { padding: 8px 12px; background: #fdf2f8; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
-  .excel-filter-search { width: 100%; padding: 8px 12px; border: none; border-bottom: 1px solid #e5e7eb; font-size: 13px; outline: none; }
-  .excel-filter-actions { padding: 6px 12px; background: #fafafa; border-bottom: 1px solid #e5e7eb; display: flex; gap: 6px; }
-  .excel-filter-actions button { font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
-  .excel-filter-list { max-height: 220px; overflow-y: auto; padding: 4px 0; }
-  .excel-filter-item { padding: 6px 12px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; }
-  .excel-filter-item:hover { background: #fdf2f8; }
-  .excel-filter-item input[type="checkbox"] { accent-color: #ec4899; }
-  .excel-filter-footer { padding: 8px 12px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 6px; }
-  .excel-filter-footer button { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; }
-  .btn-apply-filter { background: #ec4899; color: white; }
-  .btn-cancel-filter { background: #e5e7eb; color: #374151; }
-  .filter-bar { background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
-  .filter-bar.active { display: flex; }
-  .filter-tag { background: white; border: 1px solid #f9a8d4; border-radius: 9999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
-  .filter-tag button { background: none; border: none; color: #ec4899; cursor: pointer; font-size: 14px; padding: 0; }
-  .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
-  .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
-  .duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
-  .kho-filter-label { background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; border: 1px solid #fcd34d; }
+body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%); }
+.sidebar { background: linear-gradient(180deg, #831843 0%, #9d174d 100%); }
+.menu-item { transition: all 0.2s; }
+.menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.15); border-left: 4px solid #fbbf24; }
+.card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+.btn-primary { background: linear-gradient(135deg, #ec4899, #db2777); }
+.btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
+.modal.active { display: flex; align-items: center; justify-content: center; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+table th { background: #fdf2f8; color: #831843; position: relative; }
+.badge { padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+.status-low { background: #fef2f2; color: #991b1b; }
+.status-normal { background: #f0fdf4; color: #166534; }
+.combobox-container { position: relative; }
+.combobox-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); max-height: 300px; overflow-y: auto; z-index: 60; display: none; }
+.combobox-list.active { display: block; }
+.combobox-item { padding: 10px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
+.combobox-item:hover { background: #fdf2f8; }
+.combobox-add-new { padding: 10px 12px; background: #ec4899; color: white; cursor: pointer; font-weight: 600; font-size: 14px; position: sticky; top: 0; }
+.btn-action { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; }
+.scrollable-table { max-height: 600px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+.scrollable-table thead { position: sticky; top: 0; z-index: 10; background: white; }
+.warning-duplicate { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+.img-upload-area { border: 2px dashed #f9a8d4; border-radius: 10px; padding: 12px; background: #fdf2f8; min-height: 100px; }
+.img-thumbnail { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.img-thumbnail-wrapper { position: relative; display: inline-block; }
+.img-remove-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; }
+.img-download-btn { position: absolute; top: -6px; left: -6px; background: #3b82f6; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; border: 2px solid white; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; text-decoration: none; }
+.upload-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; color: white; }
+.upload-btn:hover { opacity: 0.9; }
+.money-input { text-align: right; }
+.view-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #f9a8d4; cursor: pointer; }
+.debt-positive { color: #dc2626; font-weight: 700; }
+.debt-warning { background: #fef2f2; }
+.filter-icon { cursor: pointer; margin-left: 4px; opacity: 0.5; transition: all 0.2s; display: inline-block; user-select: none; }
+.filter-icon:hover { opacity: 1; transform: scale(1.1); }
+.filter-icon.active { opacity: 1; color: #ec4899; }
+.filter-icon .filter-badge { background: #ec4899; color: white; border-radius: 50%; font-size: 9px; padding: 1px 4px; margin-left: 2px; font-weight: bold; }
+.excel-filter-dropdown { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); min-width: 240px; max-height: 360px; z-index: 100; display: none; overflow: hidden; }
+.excel-filter-dropdown.active { display: block; }
+.excel-filter-header { padding: 8px 12px; background: #fdf2f8; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+.excel-filter-search { width: 100%; padding: 8px 12px; border: none; border-bottom: 1px solid #e5e7eb; font-size: 13px; outline: none; }
+.excel-filter-actions { padding: 6px 12px; background: #fafafa; border-bottom: 1px solid #e5e7eb; display: flex; gap: 6px; }
+.excel-filter-actions button { font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
+.excel-filter-list { max-height: 220px; overflow-y: auto; padding: 4px 0; }
+.excel-filter-item { padding: 6px 12px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.excel-filter-item:hover { background: #fdf2f8; }
+.excel-filter-item input[type="checkbox"] { accent-color: #ec4899; }
+.excel-filter-footer { padding: 8px 12px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 6px; }
+.excel-filter-footer button { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; }
+.btn-apply-filter { background: #ec4899; color: white; }
+.btn-cancel-filter { background: #e5e7eb; color: #374151; }
+.filter-bar { background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.filter-bar.active { display: flex; }
+.filter-tag { background: white; border: 1px solid #f9a8d4; border-radius: 9999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.filter-tag button { background: none; border: none; color: #ec4899; cursor: pointer; font-size: 14px; padding: 0; }
+.filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
+.kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
+.duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
+.kho-filter-label { background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; border: 1px solid #fcd34d; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -80,7 +80,7 @@
     <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
       <div class="text-4xl mb-2">🌸</div>
       <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-      <p class="text-xs text-pink-200">Quản lý v14.1 - Refresh Kho</p>
+      <p class="text-xs text-pink-200">Quản lý v15.0 - KH theo Kho</p>
     </div>
     <nav class="space-y-1 flex-1 overflow-y-auto">
       <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -97,13 +97,15 @@
   </aside>
 
   <main class="flex-1 ml-64 p-6">
+    <!-- KHO SELECTOR GLOBAL -->
     <div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
       <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
       <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400"></select>
       <span id="currentKhoBadge" class="kho-badge">-</span>
-      <div class="ml-auto text-xs text-gray-500">💡 LY DUNG RITA</div>
+      <div class="ml-auto text-xs text-gray-500">💡 Watermark ảnh chỉ áp dụng khi chụp từ điện thoại</div>
     </div>
 
+    <!-- TỔNG QUAN -->
     <div id="dashboard" class="tab-content active">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📊 Tổng quan kho <span id="dashKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -133,6 +135,7 @@
       </div>
     </div>
 
+    <!-- SẢN PHẨM -->
     <div id="san_pham" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho)</span></h2>
@@ -155,6 +158,7 @@
       </div>
     </div>
 
+    <!-- NHẬP KHO -->
     <div id="nhap_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📥 Phiếu nhập kho <span id="nkKhoLabel" class="kho-filter-label"></span></h2>
@@ -176,6 +180,7 @@
       </div>
     </div>
 
+    <!-- XUẤT KHO -->
     <div id="xuat_kho" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900 flex items-center gap-2">📤 Phiếu xuất kho <span id="xkKhoLabel" class="kho-filter-label"></span></h2>
@@ -198,6 +203,7 @@
       </div>
     </div>
 
+    <!-- TỒN KHO -->
     <div id="ton_kho" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">📦 Tồn kho theo NCC & Kho <span id="tkKhoLabel" class="kho-filter-label"></span></h2>
       <div class="card p-4">
@@ -217,6 +223,7 @@
       </div>
     </div>
 
+    <!-- CÔNG NỢ NCC -->
     <div id="cong_no_ncc" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💼 Công nợ Nhà cung cấp <span id="cnNccKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -246,6 +253,7 @@
       </div>
     </div>
 
+    <!-- CÔNG NỢ KH -->
     <div id="cong_no_kh" class="tab-content">
       <h2 class="text-2xl font-bold text-pink-900 mb-4 flex items-center gap-2">💰 Công nợ Khách hàng <span id="cnKhKhoLabel" class="kho-filter-label"></span></h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -263,6 +271,7 @@
         <div class="overflow-x-auto"><table class="w-full text-sm">
           <thead><tr class="text-left">
             <th class="p-2">Khách hàng <span class="filter-icon" data-table="cong_no_kh" data-col="ten">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="cong_no_kh" data-col="ten_kho">🔽</span></th>
             <th class="p-2">SĐT <span class="filter-icon" data-table="cong_no_kh" data-col="so_dien_thoai">🔽</span></th>
             <th class="p-2 text-right">Tổng xuất <span class="filter-icon" data-table="cong_no_kh" data-col="tong_xuat">🔽</span></th>
             <th class="p-2 text-right">Đã thanh toán <span class="filter-icon" data-table="cong_no_kh" data-col="tong_thanh_toan">🔽</span></th>
@@ -275,6 +284,7 @@
       </div>
     </div>
 
+    <!-- NCC (KHÔNG CÓ LABEL KHO) -->
     <div id="ncc" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">🏭 Nhà cung cấp</h2>
@@ -295,6 +305,7 @@
       </div>
     </div>
 
+    <!-- KH (CÓ CỘT KHO) -->
     <div id="khach_hang" class="tab-content">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
@@ -306,6 +317,7 @@
         <div class="scrollable-table"><table class="w-full text-sm">
           <thead><tr class="text-left">
             <th class="p-2">Tên khách <span class="filter-icon" data-table="khach_hang" data-col="ten">🔽</span></th>
+            <th class="p-2">Kho <span class="filter-icon" data-table="khach_hang" data-col="ten_kho">🔽</span></th>
             <th class="p-2">SĐT <span class="filter-icon" data-table="khach_hang" data-col="so_dien_thoai">🔽</span></th>
             <th class="p-2">Địa chỉ <span class="filter-icon" data-table="khach_hang" data-col="dia_chi">🔽</span></th>
             <th class="p-2 text-center">Thao tác</th>
@@ -317,7 +329,7 @@
   </main>
 </div>
 
-<!-- Các MODAL giữ nguyên như v14.0 -->
+<!-- ============ MODAL: Sản phẩm ============ -->
 <div id="sanPhamModal" class="modal">
   <div class="card p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="spModalTitle" class="text-xl font-bold text-pink-900 mb-4">🌺 Thêm sản phẩm</h3>
@@ -351,6 +363,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Nhập kho ============ -->
 <div id="nhapKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="nkTitle" class="text-xl font-bold text-pink-900 mb-4">📥 Lập phiếu nhập kho</h3>
@@ -436,6 +449,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Xem phiếu nhập ============ -->
 <div id="viewNhapModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -450,6 +464,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Xuất kho ============ -->
 <div id="xuatKhoModal" class="modal">
   <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
     <h3 id="xkTitle" class="text-xl font-bold text-pink-900 mb-4">📤 Lập phiếu xuất kho</h3>
@@ -534,6 +549,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Xem phiếu xuất ============ -->
 <div id="viewXuatModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4">
@@ -548,6 +564,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Thanh toán NCC ============ -->
 <div id="thanhToanNCCModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -611,6 +628,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Thanh toán KH ============ -->
 <div id="thanhToanKHModal" class="modal">
   <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
     <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -674,6 +692,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: NCC ============ -->
 <div id="nccModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">🏭 Nhà cung cấp</h3>
@@ -691,6 +710,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL: KH (CÓ DROPDOWN KHO) ============ -->
 <div id="khModal" class="modal">
   <div class="card p-6 w-full max-w-md m-4">
     <h3 class="text-xl font-bold text-pink-900 mb-4">👥 Khách hàng</h3>
@@ -700,6 +720,13 @@
       <div><label class="text-sm font-medium">SĐT</label><input id="khSDT" class="w-full p-2 border rounded"></div>
       <div><label class="text-sm font-medium">Địa chỉ</label><input id="khDiaChi" class="w-full p-2 border rounded"></div>
       <div><label class="text-sm font-medium">Email</label><input id="khEmail" class="w-full p-2 border rounded"></div>
+      <div>
+        <label class="text-sm font-medium">Kho mặc định</label>
+        <select id="khKho" class="w-full p-2 border rounded">
+          <option value="">-- Chung (tất cả kho) --</option>
+        </select>
+        <p class="text-xs text-gray-500 mt-1">💡 KH chung sẽ hiện ở tất cả các kho</p>
+      </div>
       <div class="flex gap-2 pt-3">
         <button type="submit" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">💾 Lưu</button>
         <button type="button" onclick="closeModal('khModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
@@ -708,11 +735,13 @@
   </div>
 </div>
 
+<!-- ============ MODAL: Lightbox ============ -->
 <div id="lightboxModal" class="modal" onclick="closeModal('lightboxModal')">
   <img id="lightboxImg" class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl">
 </div>
 
 <script>
+// ============ CẤU HÌNH ============
 const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tZ29menF0ZWJjbmZodHRhdWR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1OTQ3NzQsImV4cCI6MjEwMjE3MDc3NH0.R9sPaChT0I96n42zSVI5umCITV9G7y-H2cl18qK3RMY';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -741,7 +770,7 @@ let currentViewNhapId = null, currentViewXuatId = null;
 let currentTtNccId = null, currentTtKhId = null;
 let allKho = [];
 let currentKhoId = 'all';
-let currentInvData = []; // ✅ BIẾN MỚI: Lưu inventory của kho đang chọn
+let currentInvData = [];
 
 async function addWatermark(file, khoTen) {
   return new Promise((resolve, reject) => {
@@ -951,6 +980,16 @@ function renderKhoDropdowns() {
       ).join('');
     }
   });
+  
+  // ✅ Populate dropdown kho trong modal KH
+  const khKhoSelect = document.getElementById('khKho');
+  if (khKhoSelect) {
+    const currentKhKho = khKhoSelect.value || '';
+    khKhoSelect.innerHTML = '<option value="">-- Chung (tất cả kho) --</option>' + 
+      allKho.map(k => `<option value="${k.id}" ${k.id === currentKhKho ? 'selected' : ''}>${k.ten}</option>`).join('');
+  }
+  
+  // ✅ Bỏ label kho cho tab NCC (NCC là chung, không filter theo kho)
   const labels = {
     dashKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
     nkKhoLabel: currentKhoId === 'all' ? '(Tất cả kho)' : (allKho.find(k => k.id === currentKhoId)?.ten || ''),
@@ -980,16 +1019,27 @@ function renderCombobox(inputId, listId, hiddenId, items, type) {
   const list = document.getElementById(listId);
   const val = input.value.trim();
   const nval = removeDiacritics(val);
-  let matches = nval.length === 0 ? items : items.filter(i =>
+  
+  // ✅ FILTER KH theo kho đang chọn (chỉ áp dụng cho combobox KH trong modal xuất)
+  let filteredItems = items;
+  if (type === 'kh' && inputId === 'xkKHInput') {
+    const khoId = xkKho.value || currentKhoId;
+    if (khoId && khoId !== 'all') {
+      filteredItems = items.filter(i => !i.kho_id || i.kho_id === khoId);
+    }
+  }
+  
+  let matches = nval.length === 0 ? filteredItems : filteredItems.filter(i =>
     removeDiacritics(i.ten).includes(nval) || removeDiacritics(i.dia_chi||'').includes(nval) || removeDiacritics(i.so_dien_thoai||'').includes(nval));
   const exact = matches.find(i => removeDiacritics(i.ten) === nval && nval.length > 0);
   let html = '';
   if (nval.length >= 2 && !exact) html += `<div class="combobox-add-new" onclick="quickAdd('${type}','${val.replace(/'/g,"\\'")}')">➕ Thêm mới: "${toUpper(val)}"</div>`;
   if (matches.length === 0) html += '<div class="combobox-item text-gray-400">Không tìm thấy</div>';
   else matches.slice(0,20).forEach(i => {
+    const khoLabel = i.kho_id ? ` 🏪${allKho.find(k=>k.id===i.kho_id)?.ten||''}` : ' 🌐Chung';
     html += `<div class="combobox-item" onclick="selectCombobox('${inputId}','${listId}','${hiddenId}','${i.id}','${i.ten.replace(/'/g,"\\'")}','${(i.so_dien_thoai||'').replace(/'/g,"\\'")}','${(i.dia_chi||'').replace(/'/g,"\\'")}')">
       <div class="font-bold text-gray-900">${i.ten}</div>
-      <div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎ '+i.so_dien_thoai:''}</div></div>`;
+      <div class="text-xs text-gray-400 mt-0.5">📍 ${i.dia_chi||'Chưa có địa chỉ'}${i.so_dien_thoai?' • ☎ '+i.so_dien_thoai:''}<span class="kho-badge ml-1 text-[10px]">${khoLabel}</span></div></div>`;
   });
   list.innerHTML = html;
   list.classList.add('active');
@@ -1004,7 +1054,13 @@ function selectCombobox(inputId, listId, hiddenId, id, ten, sdt, diachi) {
 
 async function quickAdd(type, ten) {
   const table = type==='ncc' ? 'nha_cung_cap' : 'khach_hang';
-  const { data, error } = await sb.from(table).insert({ ten: toUpper(ten) }).select().single();
+  const payload = { ten: toUpper(ten) };
+  // ✅ Nếu là KH và đang trong modal xuất → tự gán kho đang chọn
+  if (type === 'kh') {
+    const khoId = xkKho?.value || currentKhoId;
+    if (khoId && khoId !== 'all') payload.kho_id = khoId;
+  }
+  const { data, error } = await sb.from(table).insert(payload).select().single();
   if (error) return alert('Lỗi: ' + error.message);
   await initComboboxes();
   if (type==='ncc') selectCombobox('nkNCCInput','nkNCCList','nkNCCId', data.id, data.ten, '', '');
@@ -1447,29 +1503,22 @@ async function viewNhapKho(id) {
   openModal('viewNhapModal');
 }
 
-// ✅ HÀM MỚI: Refresh inventory khi đổi kho
 async function refreshXuatKhoInventory() {
   const khoId = xkKho.value || currentKhoId;
   const realKhoId = khoId === 'all' ? (allKho[0]?.id || '') : khoId;
-  
   const { data: inv } = await sb.from('view_ton_kho').select('*').eq('kho_id', realKhoId);
   currentInvData = inv || [];
-  
   const rows = document.querySelectorAll('#xkChiTiet tr');
   for (const tr of rows) {
     const spSel = tr.querySelector('.xk-sp');
     const nccSel = tr.querySelector('.xk-ncc');
     const currentSpId = spSel.value;
     const currentNccId = nccSel.value;
-    
     const spMap = {};
-    currentInvData.forEach(r => { 
-      if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; 
-    });
+    currentInvData.forEach(r => { if (!spMap[r.san_pham_id]) spMap[r.san_pham_id] = { id:r.san_pham_id, ten:r.ten, so_voi:r.so_voi }; });
     const spList = Object.values(spMap);
     spSel.innerHTML = '<option value="">-- Chọn SP --</option>' + 
       spList.map(p => `<option value="${p.id}">${p.ten} (${p.so_voi||1} vòi)</option>`).join('');
-    
     if (spList.find(p => p.id === currentSpId)) {
       spSel.value = currentSpId;
       updateNCCOptions(tr, currentInvData);
@@ -1498,9 +1547,7 @@ async function openXuatKhoModal(editId = null) {
   xkDeleteBtn.classList.toggle('hidden', !editId);
   tempHangXuatImgs=[]; xkHangPreview.innerHTML='';
   updateConNoXuat();
-  
   await refreshXuatKhoInventory();
-  
   addXuatKhoRow();
   openModal('xuatKhoModal');
   if (editId) loadXuatKhoToEdit(editId);
@@ -1510,9 +1557,7 @@ async function loadXuatKhoToEdit(id) {
   const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), kho(ten)').eq('id', id).single();
   const { data: items } = await sb.from('chi_tiet_xuat').select('*, san_pham(ten)').eq('phieu_xuat_id', id);
   xkKho.value = px.kho_id || currentKhoId;
-  
   await refreshXuatKhoInventory();
-  
   xkKHInput.value = px.khach_hang?.ten||''; xkKHId.value = px.khach_hang_id;
   xkSDT.value = px.khach_hang?.so_dien_thoai||''; xkDiaChi.value = px.khach_hang?.dia_chi||'';
   xkNgay.value = px.ngay_xuat; xkThanhToan.value = px.trang_thai_thanh_toan; xkGhiChu.value = px.ghi_chu||'';
@@ -1962,7 +2007,7 @@ function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
 async function loadCongNoKH() {
   const q = searchCNkh?.value || '';
-  const { data: khAll } = await sb.from('khach_hang').select('*');
+  const { data: khAll } = await sb.from('khach_hang').select('*, kho(ten)');
   const { data: phieuXuatAll } = await sb.from('phieu_xuat').select('khach_hang_id, tong_tien, trang_thai_thanh_toan, kho_id');
   const { data: phieuTTAll } = await sb.from('phieu_thanh_toan_kh').select('khach_hang_id, so_tien');
   let phieuXuat = phieuXuatAll || [];
@@ -1977,6 +2022,7 @@ async function loadCongNoKH() {
   });
   let f = Object.values(khMap).map(r => ({
     ...r, con_no: r.tong_xuat - r.tong_thanh_toan,
+    ten_kho: r.kho?.ten || 'Chung',
     tong_xuat_str: fmtNum(r.tong_xuat), tong_thanh_toan_str: fmtNum(r.tong_thanh_toan),
     con_no_str: fmtNum(r.tong_xuat - r.tong_thanh_toan)
   }));
@@ -1990,6 +2036,7 @@ async function loadCongNoKH() {
   cnKhTT.textContent = fmt(f.reduce((s,r)=>s+(r.tong_thanh_toan||0),0));
   congNoKHTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50 ${r.con_no>0?'debt-warning':''}">
     <td class="p-2 font-semibold">${r.ten}</td>
+    <td><span class="kho-badge">${r.ten_kho}</span></td>
     <td class="p-2">${r.so_dien_thoai||'-'}</td>
     <td class="p-2 text-right text-blue-700">${fmt(r.tong_xuat)}</td>
     <td class="p-2 text-right text-green-700">${fmt(r.tong_thanh_toan)}</td>
@@ -1999,7 +2046,7 @@ async function loadCongNoKH() {
       <button onclick="openThanhToanKH('${r.id}')" class="btn-action bg-green-100 text-green-700 hover:bg-green-200">💰 Thu tiền</button>
       <button onclick="viewLichSuKH('${r.id}')" class="btn-action bg-purple-100 text-purple-700 hover:bg-purple-200">📜 Lịch sử</button>
     </td></tr>`).join('')
-    || '<tr><td colspan="7" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
+    || '<tr><td colspan="8" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
 }
 
 async function openThanhToanKH(khId, editId = null) {
@@ -2235,27 +2282,42 @@ nccForm.onsubmit = async e => {
   closeModal('nccModal'); loadNCC(); await initComboboxes();
 };
 
+// ✅ SỬA: loadKH hiển thị cột kho
 async function loadKH() {
   const q = searchKH.value||'';
-  const { data } = await sb.from('khach_hang').select('*').order('ten');
-  let f = (data||[]).map(r => ({...r, dia_chi_display: r.dia_chi || '(chưa có)'}));
+  const { data } = await sb.from('khach_hang').select('*, kho(ten)').order('ten');
+  let f = (data||[]).map(r => ({...r, dia_chi_display: r.dia_chi || '(chưa có)', ten_kho: r.kho?.ten || '🌐 Chung'}));
   if (q) { const nq = removeDiacritics(q); f = f.filter(r => removeDiacritics(r.ten).includes(nq) || removeDiacritics(r.so_dien_thoai||'').includes(nq) || removeDiacritics(r.dia_chi||'').includes(nq)); }
   ExcelFilter.setRows('khach_hang', f);
   const filtered = ExcelFilter.applyFilters('khach_hang');
   khachHangTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
-    <td class="p-2 font-semibold">${r.ten}</td><td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi_display}</td>
+    <td class="p-2 font-semibold">${r.ten}</td>
+    <td><span class="kho-badge">${r.ten_kho}</span></td>
+    <td>${r.so_dien_thoai||'-'}</td><td>${r.dia_chi_display}</td>
     <td class="text-center"><button onclick="editKH('${r.id}')" class="btn-action bg-blue-100 text-blue-700">✏️ Sửa</button></td></tr>`).join('')
-    || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
+    || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Không tìm thấy</td></tr>';
 }
-function openKHModal() { khForm.reset(); khId.value=''; openModal('khModal'); }
+function openKHModal() { 
+  khForm.reset(); khId.value=''; 
+  // Reset dropdown kho
+  const khKho = document.getElementById('khKho');
+  if (khKho) khKho.value = '';
+  openModal('khModal'); 
+}
 async function editKH(id) {
   const { data } = await sb.from('khach_hang').select('*').eq('id', id).single();
   khId.value=id; khTen.value=data.ten; khSDT.value=data.so_dien_thoai||''; khDiaChi.value=data.dia_chi||''; khEmail.value=data.email||'';
+  // Set dropdown kho
+  const khKho = document.getElementById('khKho');
+  if (khKho) khKho.value = data.kho_id || '';
   openModal('khModal');
 }
 khForm.onsubmit = async e => {
   e.preventDefault();
-  const p = { ten: toUpper(khTen.value), so_dien_thoai: khSDT.value, dia_chi: khDiaChi.value, email: khEmail.value };
+  const p = { 
+    ten: toUpper(khTen.value), so_dien_thoai: khSDT.value, dia_chi: khDiaChi.value, email: khEmail.value,
+    kho_id: khKho.value || null  // ✅ Lưu kho_id
+  };
   const { error } = khId.value ? await sb.from('khach_hang').update(p).eq('id', khId.value) : await sb.from('khach_hang').insert(p);
   if (error) return alert(error.message);
   closeModal('khModal'); loadKH(); await initComboboxes();
@@ -2353,9 +2415,9 @@ document.addEventListener('click', e => {
       xuat_kho: { ma_phieu: { fn: r => r.ma_phieu }, ngay_xuat: { fn: r => r.ngay_xuat }, ten_kho: { fn: r => r.ten_kho }, kh_ten: { fn: r => r.kh_ten }, tong_tien: { fn: r => r.tong_tien_str }, trang_thai: { fn: r => r.trang_thai } },
       ton_kho: { ma: { fn: r => r.ma }, ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho }, ten_ncc: { fn: r => r.ten_ncc }, so_luong_ton: { fn: r => r.so_luong_ton_str }, gia_nhap_cuoi: { fn: r => r.gia_nhap_cuoi_str }, thanh_tien: { fn: r => r.thanh_tien } },
       cong_no_ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_nhap: { fn: r => r.tong_nhap_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
-      cong_no_kh: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
+      cong_no_kh: { ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho || 'Chung' }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, tong_xuat: { fn: r => r.tong_xuat_str }, tong_thanh_toan: { fn: r => r.tong_thanh_toan_str }, con_no: { fn: r => r.con_no_str } },
       ncc: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } },
-      khach_hang: { ten: { fn: r => r.ten }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } }
+      khach_hang: { ten: { fn: r => r.ten }, ten_kho: { fn: r => r.ten_kho || 'Chung' }, so_dien_thoai: { fn: r => r.so_dien_thoai || '-' }, dia_chi: { fn: r => r.dia_chi_display } }
     };
     const colConfig = config[tableId]?.[colId];
     if (colConfig) ExcelFilter.showDropdown(tableId, colId, icon, colConfig.fn);
@@ -2369,9 +2431,22 @@ document.addEventListener('click', e => {
   xkKHInput.addEventListener('focus', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
   xkKHInput.addEventListener('input', () => renderCombobox('xkKHInput','xkKHList','xkKHId', allKH, 'kh'));
   
-  // ✅ Event listener cho dropdown kho trong modal xuất
+  // ✅ Event listener cho dropdown kho trong modal xuất - refresh KH + SP
   xkKho.addEventListener('change', async () => {
     await refreshXuatKhoInventory();
+    // Clear KH nếu không thuộc kho mới
+    const khId = xkKHId.value;
+    if (khId) {
+      const { data: kh } = await sb.from('khach_hang').select('kho_id').eq('id', khId).single();
+      const khoId = xkKho.value || currentKhoId;
+      if (kh && kh.kho_id && kh.kho_id !== khoId && khoId !== 'all') {
+        xkKHInput.value = '';
+        xkKHId.value = '';
+        xkSDT.value = '';
+        xkDiaChi.value = '';
+        alert('⚠️ Khách hàng không thuộc kho này đã được bỏ chọn');
+      }
+    }
   });
   
   loadDashboard();
