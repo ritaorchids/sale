@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v15.1</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v15.2</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -18,6 +18,10 @@ body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #fd
 .btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
 .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
 .modal.active { display: flex; align-items: center; justify-content: center; }
+/* ✅ PHÂN CẤP Z-INDEX CHO MODAL */
+.modal-history { z-index: 55; }
+.modal-detail { z-index: 60; }
+.modal-top { z-index: 70; }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 table th { background: #fdf2f8; color: #831843; position: relative; }
@@ -69,7 +73,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 .filter-clear-all { background: #fecdd3; color: #9f1239; border: none; padding: 3px 10px; border-radius: 9999px; cursor: pointer; font-size: 12px; font-weight: 500; }
 .kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
 .duplicate-info { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #92400e; margin-top: 4px; }
-.time-cell { font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace; font-size: 12px; color: #6b7280; font-weight: 600; }
+.time-cell { font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace; font-size: 12px; color: #6b7280; font-weight: 600; background: #fef3c7; padding: 2px 6px; border-radius: 4px; }
 .lich-su-phieu-row { cursor: pointer; transition: all 0.15s; }
 .lich-su-phieu-row:hover { background: #fdf2f8 !important; }
 .phone-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
@@ -81,7 +85,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
 <div class="text-4xl mb-2">🌸</div>
 <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-<p class="text-xs text-pink-200">Quản lý v15.1 - SĐT + Lịch sử</p>
+<p class="text-xs text-pink-200">Quản lý v15.2 - GMT+7</p>
 </div>
 <nav class="space-y-1 flex-1 overflow-y-auto">
 <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -102,7 +106,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="ml-auto text-xs text-gray-500">💡 LY DUNG RITA</div>
 </div>
 
-<!-- TỔNG QUAN -->
 <div id="dashboard" class="tab-content active">
 <h2 class="text-2xl font-bold text-pink-900 mb-4">📊 Tổng quan kho</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -132,7 +135,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- SẢN PHẨM -->
 <div id="san_pham" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">🌺 Sản phẩm <span class="text-xs font-normal text-gray-500">(tổng tồn tất cả kho)</span></h2>
@@ -155,7 +157,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- NHẬP KHO: GIỜ TRÁI - NGÀY PHẢI -->
 <div id="nhap_kho" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">📥 Phiếu nhập kho</h2>
@@ -178,7 +179,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- XUẤT KHO: GIỜ TRÁI - NGÀY PHẢI -->
 <div id="xuat_kho" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">📤 Phiếu xuất kho</h2>
@@ -202,7 +202,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- CÔNG NỢ NCC -->
 <div id="cong_no_ncc" class="tab-content">
 <h2 class="text-2xl font-bold text-pink-900 mb-4">💼 Công nợ Nhà cung cấp</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -233,7 +232,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- CÔNG NỢ KH -->
 <div id="cong_no_kh" class="tab-content">
 <h2 class="text-2xl font-bold text-pink-900 mb-4">💰 Công nợ Khách hàng</h2>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -264,7 +262,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- NCC -->
 <div id="ncc" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">🏭 Nhà cung cấp</h2>
@@ -285,7 +282,6 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- KH -->
 <div id="khach_hang" class="tab-content">
 <div class="flex justify-between items-center mb-4">
 <h2 class="text-2xl font-bold text-pink-900">👥 Khách hàng</h2>
@@ -428,8 +424,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL Xem phiếu nhập -->
-<div id="viewNhapModal" class="modal">
+<!-- ✅ MODAL Xem phiếu nhập - Z-INDEX CAO HƠN -->
+<div id="viewNhapModal" class="modal modal-detail">
 <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4">
 <h3 class="text-xl font-bold text-pink-900">📥 Chi tiết phiếu nhập</h3>
@@ -528,8 +524,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL Xem phiếu xuất -->
-<div id="viewXuatModal" class="modal">
+<!-- ✅ MODAL Xem phiếu xuất - Z-INDEX CAO HƠN -->
+<div id="viewXuatModal" class="modal modal-detail">
 <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4">
 <h3 class="text-xl font-bold text-pink-900">📤 Chi tiết phiếu xuất</h3>
@@ -543,13 +539,13 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL Thanh toán NCC (CHỈ FORM THU TIỀN + LỊCH SỬ TT) -->
+<!-- MODAL Thanh toán NCC -->
 <div id="thanhToanNCCModal" class="modal">
 <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4 pb-3 border-b">
 <h3 id="ttNccTitle" class="text-xl font-bold text-pink-900">💼 Thanh toán NCC</h3>
 <div class="flex gap-2">
-<button onclick="viewLichSuNhapNCC(currentTtNccId, currentTtNccKhoId)" class="btn-action bg-blue-100 text-blue-700">📜 Xem phiếu nhập</button>
+<button onclick="inSoCongNoNCC()" class="btn-action bg-purple-100 text-purple-700">🖨️ In sổ công nợ</button>
 <button onclick="closeModal('thanhToanNCCModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
 </div>
 </div>
@@ -607,13 +603,13 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL Thanh toán KH (CHỈ FORM THU TIỀN + LỊCH SỬ TT) -->
+<!-- MODAL Thanh toán KH -->
 <div id="thanhToanKHModal" class="modal">
 <div class="card p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4 pb-3 border-b">
 <h3 id="ttKhTitle" class="text-xl font-bold text-pink-900">💰 Thu tiền từ KH</h3>
 <div class="flex gap-2">
-<button onclick="viewLichSuXuatKH(currentTtKhId, currentTtKhKhoId)" class="btn-action bg-blue-100 text-blue-700">📜 Xem phiếu xuất</button>
+<button onclick="inSoCongNoKH()" class="btn-action bg-purple-100 text-purple-700">🖨️ In sổ công nợ</button>
 <button onclick="closeModal('thanhToanKHModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
 </div>
 </div>
@@ -671,8 +667,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- ✅ MODAL MỚI: Lịch sử phiếu nhập NCC -->
-<div id="lichSuNhapNCCModal" class="modal">
+<!-- ✅ MODAL Lịch sử phiếu nhập NCC - Z-INDEX TRUNG BÌNH -->
+<div id="lichSuNhapNCCModal" class="modal modal-history">
 <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4 pb-3 border-b">
 <h3 id="lsNhapNCCTitle" class="text-xl font-bold text-pink-900">📜 Lịch sử phiếu nhập</h3>
@@ -695,8 +691,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- ✅ MODAL MỚI: Lịch sử phiếu xuất KH -->
-<div id="lichSuXuatKHModal" class="modal">
+<!-- ✅ MODAL Lịch sử phiếu xuất KH - Z-INDEX TRUNG BÌNH -->
+<div id="lichSuXuatKHModal" class="modal modal-history">
 <div class="card p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
 <div class="flex justify-between items-center mb-4 pb-3 border-b">
 <h3 id="lsXuatKHTitle" class="text-xl font-bold text-pink-900">📜 Lịch sử phiếu xuất</h3>
@@ -756,8 +752,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 </div>
 </div>
 
-<!-- MODAL Lightbox -->
-<div id="lightboxModal" class="modal" onclick="closeModal('lightboxModal')">
+<!-- ✅ MODAL Lightbox - Z-INDEX CAO NHẤT -->
+<div id="lightboxModal" class="modal modal-top" onclick="closeModal('lightboxModal')">
 <img id="lightboxImg" class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl">
 </div>
 
@@ -768,15 +764,46 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const fmt = n => new Intl.NumberFormat('vi-VN').format(n||0) + 'đ';
 const fmtNum = n => new Intl.NumberFormat('vi-VN').format(n||0);
 const now = () => new Date().toISOString().split('T')[0];
+
+// ✅ HÀM LẤY GIỜ VIỆT NAM (GMT+7) - LUÔN ĐÚNG BẤT KỂ MÚI GIỜ MÁY
 const nowHHMM = () => {
   const d = new Date();
-  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  // Chuyển sang UTC milliseconds
+  const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  // Cộng thêm 7 giờ (GMT+7)
+  const vnTime = new Date(utc + 7 * 3600000);
+  return String(vnTime.getHours()).padStart(2,'0') + ':' + String(vnTime.getMinutes()).padStart(2,'0');
 };
+
 const removeDiacritics = s => (s||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
 const toUpper = s => (s||'').trim().toUpperCase();
 const parseMoney = v => parseInt(String(v).replace(/\D/g,'')) || 0;
 
-// ============ FORMAT SĐT: 0912.123.456 ============
+// Format tiền realtime
+function formatMoneyRealtime(input) {
+  const raw = String(input.value).replace(/\D/g,'');
+  input.value = raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
+}
+
+function attachMoneyInput(input, onChange) {
+  input.classList.add('money-input');
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/[^\d]/g,'');
+    formatMoneyRealtime(input);
+    if (onChange) onChange();
+  });
+  input.addEventListener('focus', () => { 
+    input.dataset.raw = input.value.replace(/\D/g,'');
+    input.value = input.dataset.raw;
+    input.select(); 
+  });
+  input.addEventListener('blur', () => {
+    formatMoneyRealtime(input);
+    if (onChange) onChange();
+  });
+}
+
+// Format SĐT: 0912.123.456
 function formatPhone(phone) {
   const raw = String(phone||'').replace(/\D/g,'');
   if (raw.length === 0) return '';
@@ -802,43 +829,20 @@ function attachPhoneInput(input) {
     let raw = parsePhone(input.value);
     if (raw.length > 10) raw = raw.slice(0, 10);
     input.value = formatPhone(raw);
-    input.style.borderColor = '';
-    input.title = '';
   });
   input.addEventListener('blur', () => {
     const raw = parsePhone(input.value);
     if (raw.length > 0 && raw.length !== 10) {
       input.style.borderColor = '#ef4444';
       input.title = 'SĐT phải đủ 10 số';
+    } else {
+      input.style.borderColor = '';
+      input.title = '';
     }
   });
   input.addEventListener('focus', () => {
     input.style.borderColor = '';
     input.title = '';
-  });
-}
-
-// ============ FORMAT TIỀN REALTIME ============
-function formatMoneyRealtime(input) {
-  const raw = String(input.value).replace(/\D/g,'');
-  input.value = raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
-}
-
-function attachMoneyInput(input, onChange) {
-  input.classList.add('money-input');
-  input.addEventListener('input', () => {
-    input.value = input.value.replace(/[^\d]/g,'');
-    formatMoneyRealtime(input);
-    if (onChange) onChange();
-  });
-  input.addEventListener('focus', () => { 
-    input.dataset.raw = input.value.replace(/\D/g,'');
-    input.value = input.dataset.raw;
-    input.select(); 
-  });
-  input.addEventListener('blur', () => {
-    formatMoneyRealtime(input);
-    if (onChange) onChange();
   });
 }
 
@@ -861,9 +865,12 @@ const canvas = document.createElement('canvas');
 canvas.width = img.width; canvas.height = img.height;
 const ctx = canvas.getContext('2d');
 ctx.drawImage(img, 0, 0);
-const now = new Date();
-const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+// ✅ Dùng giờ GMT+7 cho watermark
+const d = new Date();
+const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+const vnTime = new Date(utc + 7 * 3600000);
+const timeStr = vnTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const dateStr = vnTime.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const lines = [timeStr, dateStr, khoTen || 'KHO'];
 const fontSize = Math.max(28, Math.floor(img.width / 35));
 ctx.font = `bold ${fontSize}px Arial`;
@@ -1012,6 +1019,29 @@ arr.length = 0;
 }
 }
 
+// ✅ HÀM OPEN MODAL THÔNG MINH - TỰ ĐỘNG QUẢN LÝ Z-INDEX
+let modalZIndexCounter = 50;
+function openModal(id) { 
+  const el = document.getElementById(id);
+  if (!el) return;
+  // Nếu modal có class phân cấp z-index thì giữ nguyên, ngược lại tăng dần
+  if (!el.classList.contains('modal-history') && !el.classList.contains('modal-detail') && !el.classList.contains('modal-top')) {
+    modalZIndexCounter += 5;
+    el.style.zIndex = modalZIndexCounter;
+  }
+  el.classList.add('active'); 
+}
+function closeModal(id) { 
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.remove('active');
+    // Reset z-index về mặc định nếu không phải modal phân cấp
+    if (!el.classList.contains('modal-history') && !el.classList.contains('modal-detail') && !el.classList.contains('modal-top')) {
+      el.style.zIndex = '';
+    }
+  }
+}
+
 function showTab(id, el) {
 document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
 document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
@@ -1019,8 +1049,6 @@ document.getElementById(id).classList.add('active');
 el.classList.add('active');
 ({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
 }
-function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function openModal(id) { document.getElementById(id).classList.add('active'); }
 function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
 let allNCC = [], allKH = [], allSP = [];
@@ -1375,7 +1403,6 @@ else msg += '(Chưa có)';
 alert(msg);
 }
 
-// ============ NHẬP KHO ============
 async function openNhapKhoModal(editId = null) {
 await initComboboxes();
 nhapKhoForm.reset();
@@ -1456,6 +1483,7 @@ san_pham_id: tr.querySelector('.nk-sp').value, so_luong: +tr.querySelector('.nk-
 if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
 const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
 const editId = nkEditId.value;
+// ✅ LƯU GIỜ GMT+7
 const payload = { ncc_id: nccId, kho_id: khoId, ngay_nhap: nkNgay.value, gio_tao: nowHHMM(), tong_tien: total, ghi_chu: nkGhiChu.value, hinh_anh_xe: tempXeImg, hinh_anh_hang: tempHangNhapImgs.length ? tempHangNhapImgs : null };
 let pnId = editId;
 if (editId) {
@@ -1498,22 +1526,21 @@ await sb.from('phieu_nhap').delete().eq('id', id);
 closeModal('nhapKhoModal'); loadNhapKho();
 }
 
-// ✅ SỬA: loadNhapKho - Giờ trái, Ngày phải, sort theo timestamp
 async function loadNhapKho() {
 let query = sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)');
 if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
 const { data } = await query;
-// Sort theo timestamp (ngày + giờ) giảm dần
+// ✅ Sort theo timestamp (ngày + giờ GMT+7) giảm dần
 const sorted = (data || []).sort((a, b) => {
-const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00'));
-const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00'));
+const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
 return tb - ta;
 });
 const f = sorted.map(r => ({...r, ncc_ten: r.nha_cung_cap?.ten || '-', ten_kho: r.kho?.ten || '-', tong_tien_str: fmtNum(r.tong_tien || 0), gio_hien_thi: r.gio_tao || '--:--'}));
 ExcelFilter.setRows('nhap_kho', f);
 const filtered = ExcelFilter.applyFilters('nhap_kho');
 nhapKhoTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-50">
-<td class="p-2 time-cell">${r.gio_hien_thi}</td>
+<td class="p-2"><span class="time-cell">${r.gio_hien_thi}</span></td>
 <td class="p-2 font-mono">${r.ma_phieu}</td>
 <td>${r.ngay_nhap}</td>
 <td><span class="kho-badge">${r.ten_kho}</span></td>
@@ -1529,10 +1556,12 @@ async function viewNhapKho(id) {
 const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(*), kho(ten), chi_tiet_nhap(*, san_pham(ten, so_voi, phan_loai))').eq('id', id).single();
 currentViewNhapId = id;
 const allImgs = [...(pn.hinh_anh_xe?[pn.hinh_anh_xe]:[]), ...(pn.hinh_anh_hang||[])];
+// ✅ Hiển thị giờ GMT+7
+const gioHienThi = pn.gio_tao ? ` ${pn.gio_tao} (GMT+7)` : '';
 viewNhapContent.innerHTML = `
 <div class="grid grid-cols-2 gap-2 text-sm mb-4">
 <div><b>Mã phiếu:</b> ${pn.ma_phieu}</div>
-<div><b>Ngày giờ:</b> ${pn.ngay_nhap} ${pn.gio_tao||''}</div>
+<div><b>Ngày giờ:</b> ${pn.ngay_nhap}${gioHienThi}</div>
 <div><b>Kho:</b> <span class="kho-badge">${pn.kho?.ten||'-'}</span></div>
 <div><b>NCC:</b> ${pn.nha_cung_cap?.ten||'-'}</div>
 <div><b>SĐT:</b> ${pn.nha_cung_cap?.so_dien_thoai ? formatPhone(pn.nha_cung_cap.so_dien_thoai) : '-'}</div>
@@ -1548,7 +1577,6 @@ ${allImgs.length ? `<div><b class="text-sm text-gray-600 mb-2 block">📷 Hình 
 openModal('viewNhapModal');
 }
 
-// ============ XUẤT KHO ============
 async function refreshXuatKhoInventory() {
 const khoId = xkKho.value || currentKhoId;
 const realKhoId = khoId === 'all' ? (allKho[0]?.id || '') : khoId;
@@ -1583,6 +1611,7 @@ tr.querySelector('.xk-ton').textContent = '0';
 }
 calcXuatKho();
 }
+
 async function openXuatKhoModal(editId = null) {
 await initComboboxes();
 xuatKhoForm.reset();
@@ -1697,6 +1726,7 @@ if (soTienThu > 0) {
 if (soTienThu >= total) trangThai = 'da_thanh_toan';
 else trangThai = 'thanh_toan_mot_phan';
 }
+// ✅ LƯU GIỜ GMT+7
 const payload = { khach_hang_id: khId, kho_id: khoId, ngay_xuat: xkNgay.value, gio_tao: nowHHMM(), tong_tien: total, trang_thai_thanh_toan: trangThai, ghi_chu: xkGhiChu.value, hinh_anh_hang: tempHangXuatImgs.length ? tempHangXuatImgs : null };
 let pxId = editId;
 if (editId) {
@@ -1732,14 +1762,14 @@ await sb.from('phieu_xuat').delete().eq('id', id);
 closeModal('xuatKhoModal'); loadXuatKho();
 }
 
-// ✅ SỬA: loadXuatKho - Giờ trái, Ngày phải, sort theo timestamp
 async function loadXuatKho() {
-let query = sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai), kho(ten)');
+let query = sb.from('phieu_xuat').select('*, khach_hang(ten), kho(ten)');
 if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
 const { data } = await query;
+// ✅ Sort theo timestamp GMT+7 giảm dần
 const sorted = (data || []).sort((a, b) => {
-const ta = new Date(a.ngay_xuat + 'T' + (a.gio_tao || '00:00'));
-const tb = new Date(b.ngay_xuat + 'T' + (b.gio_tao || '00:00'));
+const ta = new Date(a.ngay_xuat + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay_xuat + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
 return tb - ta;
 });
 const statusMap = { chua_thanh_toan:'⚠️ Chưa TT', da_thanh_toan:'✅ Đã TT', thanh_toan_mot_phan:'💰 Một phần' };
@@ -1749,7 +1779,7 @@ const filtered = ExcelFilter.applyFilters('xuat_kho');
 xuatKhoTable.innerHTML = filtered.map(r => {
 const cls = r.trang_thai_thanh_toan==='chua_thanh_toan'?'bg-red-100 text-red-700':r.trang_thai_thanh_toan==='da_thanh_toan'?'bg-green-100 text-green-700':'bg-yellow-100 text-yellow-700';
 return `<tr class="border-t hover:bg-pink-50">
-<td class="p-2 time-cell">${r.gio_hien_thi}</td>
+<td class="p-2"><span class="time-cell">${r.gio_hien_thi}</span></td>
 <td class="p-2 font-mono">${r.ma_phieu}</td>
 <td>${r.ngay_xuat}</td>
 <td><span class="kho-badge">${r.ten_kho}</span></td>
@@ -1762,14 +1792,16 @@ return `<tr class="border-t hover:bg-pink-50">
 </td></tr>`;
 }).join('') || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Chưa có phiếu xuất</td></tr>';
 }
+
 async function viewXuatKho(id) {
 const { data: px } = await sb.from('phieu_xuat').select('*, khach_hang(*), kho(ten), chi_tiet_xuat(*, san_pham(ten, so_voi, phan_loai), nha_cung_cap(ten))').eq('id', id).single();
 currentViewXuatId = id;
 const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã thanh toán', thanh_toan_mot_phan:'Một phần' };
+const gioHienThi = px.gio_tao ? ` ${px.gio_tao} (GMT+7)` : '';
 viewXuatContent.innerHTML = `
 <div class="grid grid-cols-2 gap-2 text-sm mb-4">
 <div><b>Mã phiếu:</b> ${px.ma_phieu}</div>
-<div><b>Ngày giờ:</b> ${px.ngay_xuat} ${px.gio_tao||''}</div>
+<div><b>Ngày giờ:</b> ${px.ngay_xuat}${gioHienThi}</div>
 <div><b>Kho:</b> <span class="kho-badge">${px.kho?.ten||'-'}</span></div>
 <div><b>Khách:</b> ${px.khach_hang?.ten||'-'}</div>
 <div><b>SĐT:</b> ${px.khach_hang?.so_dien_thoai ? formatPhone(px.khach_hang.so_dien_thoai) : '-'}</div>
@@ -1786,7 +1818,6 @@ ${px.hinh_anh_hang?.length ? `<div><b class="text-sm text-gray-600 mb-2 block">�
 openModal('viewXuatModal');
 }
 
-// ============ CÔNG NỢ NCC: GROUP BY (NCC_ID, KHO_ID) ============
 async function loadCongNoNCC() {
 const q = searchCNncc?.value || '';
 const { data: nccAll } = await sb.from('nha_cung_cap').select('*');
@@ -1850,7 +1881,6 @@ congNoNCCTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-
 || '<tr><td colspan="8" class="p-8 text-center text-gray-400">✅ Không có NCC nào có giao dịch</td></tr>';
 }
 
-// ✅ MODAL THANH TOÁN NCC: BỎ PHẦN LỊCH SỬ NHẬP, CHỈ GIỮ FORM + LỊCH SỬ TT
 async function openThanhToanNCC(nccId, khoId, editId = null) {
 const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', nccId).single();
 if (!ncc) return;
@@ -1891,7 +1921,6 @@ if (ls.hinh_anh) renderExistingImages([ls.hinh_anh], 'ttNccImgPreview', 'tt_ncc'
 openModal('thanhToanNCCModal');
 }
 
-// ✅ CHỈ HIỆN LỊCH SỬ THANH TOÁN (KHÔNG HIỆN PHIẾU NHẬP)
 async function renderLichSuTTNCC(nccId) {
 const { data: lichSu } = await sb.from('phieu_thanh_toan_ncc').select('*').eq('ncc_id', nccId).order('ngay_thanh_toan', {ascending:false});
 ttNccLichSu.innerHTML = (lichSu||[]).map(ls => {
@@ -1911,7 +1940,7 @@ ${ls.hinh_anh ? `<a href="${ls.hinh_anh}" download="${ls.hinh_anh.split('/').pop
 }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thanh toán</td></tr>';
 }
 
-// ✅ MODAL MỚI: Xem lịch sử phiếu nhập của NCC
+// ✅ MODAL MỚI: Xem lịch sử phiếu nhập của NCC (chỉ hiện danh sách phiếu, không hiện form thu tiền)
 async function viewLichSuNhapNCC(nccId, khoId) {
 const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', nccId).single();
 if (!ncc) return;
@@ -1930,13 +1959,13 @@ if (khoId) query = query.eq('kho_id', khoId);
 const { data: phieuNhap } = await query;
 
 const sorted = (phieuNhap || []).sort((a, b) => {
-const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00'));
-const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00'));
+const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
 return tb - ta;
 });
 
 lsNhapNCCTable.innerHTML = sorted.map(p => `<tr class="border-t hover:bg-pink-50 lich-su-phieu-row" onclick="viewNhapKho('${p.id}')">
-<td class="p-2 time-cell">${p.gio_tao || '--:--'}</td>
+<td class="p-2"><span class="time-cell">${p.gio_tao || '--:--'}</span></td>
 <td class="p-2 text-xs">${p.ngay_nhap}</td>
 <td class="p-2 font-mono font-bold text-pink-700">${p.ma_phieu}</td>
 <td><span class="kho-badge">${p.kho?.ten || '-'}</span></td>
@@ -2007,7 +2036,7 @@ const html = `
 <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
 <div style="font-size:11px;color:#666;">Phiếu thanh toán nhà cung cấp</div>
 </div>
-<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THANH TOÁN NCC<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan} ${ls.gio_tao||''}</span></h2>
+<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THANH TOÁN NCC<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan} ${ls.gio_tao||''} (GMT+7)</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">NHÀ CUNG CẤP:</b> ${ls.nha_cung_cap?.ten||'-'}<br>
 <b>Điện thoại:</b> ${ls.nha_cung_cap?.so_dien_thoai ? formatPhone(ls.nha_cung_cap.so_dien_thoai) : '-'}<br>
@@ -2040,8 +2069,8 @@ const events = [];
 (phieuNhap||[]).forEach(p => events.push({ ngay: p.ngay_nhap, gio: p.gio_tao||'', loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Nhập kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
 (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, gio: p.gio_tao||'', loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thanh toán: ${p.ma_phieu}` }));
 events.sort((a,b) => {
-const ta = new Date(a.ngay + 'T' + (a.gio || '00:00'));
-const tb = new Date(b.ngay + 'T' + (b.gio || '00:00'));
+const ta = new Date(a.ngay + 'T' + (a.gio || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay + 'T' + (b.gio || '00:00') + ':00+07:00');
 return ta - tb;
 });
 let soDu = 0;
@@ -2064,7 +2093,7 @@ const html = `
 <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
 <div style="font-size:11px;color:#666;">Sổ công nợ nhà cung cấp</div>
 </div>
-<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ NCC<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()}</span></h2>
+<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ NCC<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()} (GMT+7)</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">NHÀ CUNG CẤP:</b> ${ncc?.ten||'-'}<br>
 <b>Điện thoại:</b> ${ncc?.so_dien_thoai ? formatPhone(ncc.so_dien_thoai) : '-'} | <b>Địa chỉ:</b> ${ncc?.dia_chi||'-'}<br>
@@ -2100,7 +2129,6 @@ await exportPdf(html, `SoCongNo_NCC_${ncc?.ten||''}.pdf`);
 }
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
-// ============ CÔNG NỢ KH: GROUP BY (KH_ID, KHO_ID) ============
 async function loadCongNoKH() {
 const q = searchCNkh?.value || '';
 const { data: khAll } = await sb.from('khach_hang').select('*');
@@ -2164,7 +2192,6 @@ congNoKHTable.innerHTML = filtered.map(r => `<tr class="border-t hover:bg-pink-5
 || '<tr><td colspan="8" class="p-8 text-center text-gray-400">✅ Không có KH nào có giao dịch</td></tr>';
 }
 
-// ✅ MODAL THANH TOÁN KH: BỎ PHẦN LỊCH SỬ XUẤT, CHỈ GIỮ FORM + LỊCH SỬ TT
 async function openThanhToanKH(khId, khoId, editId = null) {
 const { data: kh } = await sb.from('khach_hang').select('*').eq('id', khId).single();
 if (!kh) return;
@@ -2205,7 +2232,6 @@ if (ls.hinh_anh) renderExistingImages([ls.hinh_anh], 'ttKhImgPreview', 'tt_kh', 
 openModal('thanhToanKHModal');
 }
 
-// ✅ CHỈ HIỆN LỊCH SỬ THU TIỀN
 async function renderLichSuTTKH(khId) {
 const { data: lichSu } = await sb.from('phieu_thanh_toan_kh').select('*').eq('khach_hang_id', khId).order('ngay_thanh_toan', {ascending:false});
 ttKhLichSu.innerHTML = (lichSu||[]).map(ls => {
@@ -2244,8 +2270,8 @@ if (khoId) query = query.eq('kho_id', khoId);
 const { data: phieuXuat } = await query;
 
 const sorted = (phieuXuat || []).sort((a, b) => {
-const ta = new Date(a.ngay_xuat + 'T' + (a.gio_tao || '00:00'));
-const tb = new Date(b.ngay_xuat + 'T' + (b.gio_tao || '00:00'));
+const ta = new Date(a.ngay_xuat + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay_xuat + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
 return tb - ta;
 });
 
@@ -2254,7 +2280,7 @@ const statusMap = { chua_thanh_toan:'⚠️ Chưa TT', da_thanh_toan:'✅ Đã T
 lsXuatKHTable.innerHTML = sorted.map(p => {
 const cls = p.trang_thai_thanh_toan==='chua_thanh_toan'?'bg-red-100 text-red-700':p.trang_thai_thanh_toan==='da_thanh_toan'?'bg-green-100 text-green-700':'bg-yellow-100 text-yellow-700';
 return `<tr class="border-t hover:bg-pink-50 lich-su-phieu-row" onclick="viewXuatKho('${p.id}')">
-<td class="p-2 time-cell">${p.gio_tao || '--:--'}</td>
+<td class="p-2"><span class="time-cell">${p.gio_tao || '--:--'}</span></td>
 <td class="p-2 text-xs">${p.ngay_xuat}</td>
 <td class="p-2 font-mono font-bold text-pink-700">${p.ma_phieu}</td>
 <td><span class="kho-badge">${p.kho?.ten || '-'}</span></td>
@@ -2327,7 +2353,7 @@ const html = `
 <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
 <div style="font-size:11px;color:#666;">Phiếu thu tiền khách hàng</div>
 </div>
-<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THU TIỀN KH<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan} ${ls.gio_tao||''}</span></h2>
+<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">PHIẾU THU TIỀN KH<br><span style="font-size:12px;color:#666;">Số: ${ls.ma_phieu} - Ngày: ${ls.ngay_thanh_toan} ${ls.gio_tao||''} (GMT+7)</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">KHÁCH HÀNG:</b> ${ls.khach_hang?.ten||'-'}<br>
 <b>Điện thoại:</b> ${ls.khach_hang?.so_dien_thoai ? formatPhone(ls.khach_hang.so_dien_thoai) : '-'}<br>
@@ -2360,8 +2386,8 @@ const events = [];
 (phieuXuat||[]).forEach(p => events.push({ ngay: p.ngay_xuat, gio: p.gio_tao||'', loai: 'NO', ma: p.ma_phieu, no: p.tong_tien, co: 0, desc: `Xuất kho [${p.kho?.ten||'?'}]: ${p.ma_phieu}` }));
 (phieuTT||[]).forEach(p => events.push({ ngay: p.ngay_thanh_toan, gio: p.gio_tao||'', loai: 'CO', ma: p.ma_phieu, no: 0, co: p.so_tien, desc: p.noi_dung || `Thu tiền: ${p.ma_phieu}` }));
 events.sort((a,b) => {
-const ta = new Date(a.ngay + 'T' + (a.gio || '00:00'));
-const tb = new Date(b.ngay + 'T' + (b.gio || '00:00'));
+const ta = new Date(a.ngay + 'T' + (a.gio || '00:00') + ':00+07:00');
+const tb = new Date(b.ngay + 'T' + (b.gio || '00:00') + ':00+07:00');
 return ta - tb;
 });
 let soDu = 0;
@@ -2384,7 +2410,7 @@ const html = `
 <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
 <div style="font-size:11px;color:#666;">Sổ công nợ khách hàng</div>
 </div>
-<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ KH<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()}</span></h2>
+<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">SỔ CÔNG NỢ KH<br><span style="font-size:12px;color:#666;">Tính đến ngày: ${now()} (GMT+7)</span></h2>
 <div style="background:#fdf2f8;padding:12px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">KHÁCH HÀNG:</b> ${kh?.ten||'-'}<br>
 <b>Điện thoại:</b> ${kh?.so_dien_thoai ? formatPhone(kh.so_dien_thoai) : '-'} | <b>Địa chỉ:</b> ${kh?.dia_chi||'-'}<br>
@@ -2512,7 +2538,7 @@ return `
 <div style="text-align:center;margin-bottom:15px;">
 <div style="font-size:22px;font-weight:bold;color:#be185d;">🌸 KHO LAN HỒ ĐIỆP</div>
 </div>
-<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay} ${data.gio_tao||''} - Kho: ${data.ten_kho||'-'}</span></h2>
+<h2 style="text-align:center;border-bottom:2px solid #ec4899;padding-bottom:8px;font-size:18px;">${title}<br><span style="font-size:12px;color:#666;">Số: ${data.ma_phieu} - Ngày: ${data.ngay} ${data.gio_tao?'('+data.gio_tao+' GMT+7)':''} - Kho: ${data.ten_kho||'-'}</span></h2>
 <div style="background:#fdf2f8;padding:10px;border-radius:6px;margin:12px 0;font-size:13px;">
 <b style="color:#be185d;">${partnerLabel}:</b> ${partnerName||'-'}<br>
 <b>Điện thoại:</b> ${partnerPhone ? formatPhone(partnerPhone) : '-'} | <b>Địa chỉ:</b> ${partnerAddr||'-'}
@@ -2561,13 +2587,23 @@ const statusText = { chua_thanh_toan:'Chưa thanh toán', da_thanh_toan:'Đã th
 await exportPdf(buildPdfHtml({ ma_phieu: px.ma_phieu, ngay: px.ngay_xuat, gio_tao: px.gio_tao, ten_kho: px.kho?.ten, kh_ten: px.khach_hang?.ten, kh_sdt: px.khach_hang?.so_dien_thoai, kh_dc: px.khach_hang?.dia_chi, tt_text: statusText[px.trang_thai_thanh_toan], tong_tien: px.tong_tien, ghi_chu: px.ghi_chu, items: px.chi_tiet_xuat }, 'xuat'), `PhieuXuat_${px.ma_phieu}.pdf`);
 }
 
-setInterval(() => currentTime.textContent = new Date().toLocaleTimeString('vi-VN'), 1000);
+// ✅ CẬP NHẬT ĐỒNG HỒ THEO GMT+7
+function updateClock() {
+const d = new Date();
+const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+const vnTime = new Date(utc + 7 * 3600000);
+currentTime.textContent = vnTime.toLocaleTimeString('vi-VN');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
 document.addEventListener('DOMContentLoaded', () => {
 attachMoneyInput(ttNccSoTien);
 attachMoneyInput(ttKhSoTien);
 attachPhoneInput(nccSDT);
 attachPhoneInput(khSDT);
 });
+
 document.addEventListener('click', e => {
 const icon = e.target.closest('.filter-icon');
 if (icon) {
@@ -2588,6 +2624,7 @@ const colConfig = config[tableId]?.[colId];
 if (colConfig) ExcelFilter.showDropdown(tableId, colId, icon, colConfig.fn);
 }
 });
+
 (async () => {
 await initComboboxes();
 nkNCCInput.addEventListener('focus', () => renderCombobox('nkNCCInput','nkNCCList','nkNCCId', allNCC, 'ncc'));
