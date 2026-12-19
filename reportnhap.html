@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>📊 Thống Kê Nhập Hàng - Kho Lan Hồ Điệp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%); min-height: 100vh; }
+.sidebar { background: linear-gradient(180deg, #831843 0%, #9d174d 100%); }
+.menu-item { transition: all 0.2s; }
+.menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.15); border-left: 4px solid #fbbf24; }
+.card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+.btn-primary { background: linear-gradient(135deg, #ec4899, #db2777); }
+.btn-primary:hover { background: linear-gradient(135deg, #db2777, #be185d); }
+.btn-secondary { background: linear-gradient(135deg, #6b7280, #4b5563); }
+.btn-secondary:hover { background: linear-gradient(135deg, #4b5563, #374151); }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
+.modal.active { display: flex; align-items: center; justify-content: center; }
+.filter-bar { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #fbcfe8; }
+.stat-card { transition: all 0.2s; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.08); }
+table { border-collapse: collapse; width: 100%; }
+table th { background: #fdf2f8; color: #831843; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 8px; text-align: left; border-bottom: 2px solid #f9a8d4; }
+table td { padding: 8px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+table tbody tr:hover { background: #fdf2f8; }
+.kho-badge { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; padding: 3px 10px; border-radius: 9999px; font-weight: 600; font-size: 11px; }
+.ncc-badge { background: linear-gradient(135deg, #60a5fa, #3b82f6); color: white; padding: 3px 10px; border-radius: 9999px; font-weight: 600; font-size: 11px; }
+.money-cell { font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace; font-weight: 600; }
+.money-positive { color: #166534; }
+.money-negative { color: #dc2626; }
+.money-neutral { color: #6b7280; }
+.section-title { font-family: 'Playfair Display', serif; color: #831843; border-bottom: 3px solid #ec4899; padding-bottom: 8px; margin-bottom: 16px; }
+.subsection-title { color: #be185d; font-weight: 600; border-left: 4px solid #ec4899; padding-left: 12px; margin: 20px 0 12px 0; }
+.print-btn { position: fixed; bottom: 24px; right: 24px; z-index: 40; display: flex; gap: 12px; }
+@media print {
+  .sidebar, .filter-bar, .print-btn, .no-print { display: none !important; }
+  body { background: white; }
+  main { margin-left: 0; padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="flex">
+  <!-- SIDEBAR -->
+  <aside class="sidebar w-64 min-h-screen text-white p-4 fixed flex flex-col">
+    <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
+      <div class="text-4xl mb-2">🌸</div>
+      <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
+      <p class="text-xs text-pink-200">Thống kê nhập hàng</p>
+    </div>
+    <nav class="space-y-1 flex-1">
+      <a href="kho.html" class="menu-item flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>🏠</span><span>Về trang chính</span></a>
+      <a class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Thống kê nhập</span></a>
+    </nav>
+    <div class="mt-4 p-3 bg-white/10 rounded-lg text-xs">
+      <p class="font-semibold">🕐 <span id="currentTime"></span></p>
+      <p class="text-pink-200 mt-1">📅 <span id="currentDate"></span></p>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 ml-64 p-6">
+    
+    <!-- HEADER -->
+    <div class="mb-6">
+      <h1 class="text-3xl font-bold text-pink-900 flex items-center gap-3">
+        <span class="text-4xl">📊</span>
+        <div>
+          <div>Thống Kê Nhập Hàng</div>
+          <div class="text-sm font-normal text-pink-600">Báo cáo chi tiết phiếu nhập & công nợ nhà cung cấp</div>
+        </div>
+      </h1>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar mb-6 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">🏪 Kho</label>
+          <select id="filterKho" class="w-full p-2 border-2 border-pink-200 rounded-lg focus:outline-none focus:border-pink-400">
+            <option value="all">🌐 Tất cả kho</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">🏭 Nhà cung cấp</label>
+          <select id="filterNCC" class="w-full p-2 border-2 border-pink-200 rounded-lg focus:outline-none focus:border-pink-400">
+            <option value="all">🌐 Tất cả NCC</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">📅 Từ ngày</label>
+          <input type="date" id="filterTuNgay" class="w-full p-2 border-2 border-pink-200 rounded-lg focus:outline-none focus:border-pink-400">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">📅 Đến ngày</label>
+          <input type="date" id="filterDenNgay" class="w-full p-2 border-2 border-pink-200 rounded-lg focus:outline-none focus:border-pink-400">
+        </div>
+        <div class="flex items-end gap-2">
+          <button onclick="applyFilters()" class="btn-primary text-white px-4 py-2 rounded-lg font-semibold flex-1">🔍 Lọc</button>
+          <button onclick="resetFilters()" class="bg-gray-200 text-gray-700 px-3 py-2 rounded-lg font-semibold">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+      <div class="stat-card card p-4 border-l-4 border-pink-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Tổng phiếu</p>
+        <p id="statSoPhieu" class="text-2xl font-bold text-pink-700 mt-1">0</p>
+      </div>
+      <div class="stat-card card p-4 border-l-4 border-purple-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Tổng SL (chậu)</p>
+        <p id="statTongSL" class="text-2xl font-bold text-purple-700 mt-1">0</p>
+      </div>
+      <div class="stat-card card p-4 border-l-4 border-blue-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Tổng tiền nhập</p>
+        <p id="statTongTien" class="text-lg font-bold text-blue-700 mt-1">0đ</p>
+      </div>
+      <div class="stat-card card p-4 border-l-4 border-green-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Đã thanh toán</p>
+        <p id="statDaTT" class="text-lg font-bold text-green-700 mt-1">0đ</p>
+      </div>
+      <div class="stat-card card p-4 border-l-4 border-red-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Còn nợ</p>
+        <p id="statConNo" class="text-lg font-bold text-red-700 mt-1">0đ</p>
+      </div>
+      <div class="stat-card card p-4 border-l-4 border-yellow-500">
+        <p class="text-xs text-gray-500 font-semibold uppercase">Số NCC</p>
+        <p id="statSoNCC" class="text-2xl font-bold text-yellow-700 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- SECTION 1: SỔ CHI TIẾT NHẬP KHO -->
+    <div class="card p-5 mb-6">
+      <h2 class="section-title text-xl flex items-center gap-2">
+        <span>📋</span> Sổ Chi Tiết Nhập Kho
+      </h2>
+      <div class="overflow-x-auto">
+        <table id="tableChiTiet">
+          <thead>
+            <tr>
+              <th class="w-10">STT</th>
+              <th>Ngày giờ</th>
+              <th>Mã phiếu</th>
+              <th>Kho</th>
+              <th>Nhà cung cấp</th>
+              <th>Sản phẩm</th>
+              <th class="text-center">SL</th>
+              <th class="text-right">Đơn giá</th>
+              <th class="text-right">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyChiTiet"></tbody>
+          <tfoot>
+            <tr class="bg-pink-50 font-bold">
+              <td colspan="6" class="p-2 text-right">TỔNG CỘNG:</td>
+              <td id="footTongSL" class="p-2 text-center">0</td>
+              <td></td>
+              <td id="footTongTien" class="p-2 text-right text-pink-700">0đ</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 2: TỔNG HỢP THEO NCC -->
+    <div class="card p-5 mb-6">
+      <h2 class="section-title text-xl flex items-center gap-2">
+        <span>🏭</span> Tổng Hợp Công Nợ Theo Nhà Cung Cấp
+      </h2>
+      <div class="overflow-x-auto">
+        <table id="tableNCC">
+          <thead>
+            <tr>
+              <th class="w-10">STT</th>
+              <th>Nhà cung cấp</th>
+              <th>SĐT</th>
+              <th class="text-center">Số phiếu</th>
+              <th class="text-right">Tổng nhập</th>
+              <th class="text-right">Đã thanh toán</th>
+              <th class="text-right">Còn nợ</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyNCC"></tbody>
+          <tfoot>
+            <tr class="bg-blue-50 font-bold">
+              <td colspan="4" class="p-2 text-right">TỔNG CỘNG:</td>
+              <td id="footNCCTongNhap" class="p-2 text-right text-blue-700">0đ</td>
+              <td id="footNCCTongTT" class="p-2 text-right text-green-700">0đ</td>
+              <td id="footNCCConNo" class="p-2 text-right text-red-700">0đ</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 3: TỔNG HỢP THEO KHO -->
+    <div class="card p-5 mb-6">
+      <h2 class="section-title text-xl flex items-center gap-2">
+        <span>🏪</span> Tổng Hợp Nhập Theo Kho
+      </h2>
+      <div class="overflow-x-auto">
+        <table id="tableKho">
+          <thead>
+            <tr>
+              <th class="w-10">STT</th>
+              <th>Kho</th>
+              <th class="text-center">Số phiếu</th>
+              <th class="text-right">Tổng số lượng</th>
+              <th class="text-right">Tổng giá trị</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyKho"></tbody>
+          <tfoot>
+            <tr class="bg-yellow-50 font-bold">
+              <td colspan="2" class="p-2 text-right">TỔNG CỘNG:</td>
+              <td id="footKhoSoPhieu" class="p-2 text-center">0</td>
+              <td id="footKhoTongSL" class="p-2 text-right">0</td>
+              <td id="footKhoTongTien" class="p-2 text-right text-yellow-700">0đ</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- FOOTER INFO -->
+    <div class="card p-4 bg-gradient-to-r from-pink-50 to-purple-50 border-l-4 border-pink-500">
+      <div class="flex justify-between items-center text-sm text-gray-600">
+        <div>
+          <b>📅 Ngày lập báo cáo:</b> <span id="footerDate"></span>
+        </div>
+        <div>
+          <b>🕐 Giờ:</b> <span id="footerTime"></span>
+        </div>
+        <div>
+          <b>👤 Người lập:</b> <span id="footerUser">Kế toán kho</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- FLOATING ACTION BUTTONS -->
+<div class="print-btn no-print">
+  <button onclick="previewReport()" class="btn-secondary text-white px-6 py-3 rounded-full shadow-lg font-semibold flex items-center gap-2">
+    <span>👁️</span> Xem trước
+  </button>
+  <button onclick="exportPDF()" class="btn-primary text-white px-6 py-3 rounded-full shadow-lg font-semibold flex items-center gap-2">
+    <span>🖨️</span> In PDF
+  </button>
+</div>
+
+<!-- MODAL PREVIEW -->
+<div id="previewModal" class="modal">
+  <div class="card p-6 w-full max-w-5xl max-h-[95vh] overflow-y-auto m-4">
+    <div class="flex justify-between items-center mb-4 pb-3 border-b">
+      <h3 class="text-xl font-bold text-pink-900">👁️ Xem trước báo cáo</h3>
+      <button onclick="closeModal('previewModal')" class="bg-gray-200 px-3 py-1 rounded-lg">✖</button>
+    </div>
+    <div id="previewContent"></div>
+    <div class="flex gap-2 pt-4 border-t mt-4">
+      <button onclick="exportPDF()" class="btn-primary text-white px-4 py-2 rounded-lg flex-1">🖨️ In PDF</button>
+      <button onclick="closeModal('previewModal')" class="bg-gray-200 px-4 py-2 rounded-lg">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ CẤU HÌNH ============
+const SUPABASE_URL = 'https://nmgofzqtebcnfhttaudy.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tZ29menF0ZWJjbmZodHRhdWR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1OTQ3NzQsImV4cCI6MjEwMjE3MDc3NH0.R9sPaChT0I96n42zSVI5umCITV9G7y-H2cl18qK3RMY';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const fmt = n => new Intl.NumberFormat('vi-VN').format(n||0) + 'đ';
+const fmtNum = n => new Intl.NumberFormat('vi-VN').format(n||0);
+const now = () => new Date().toISOString().split('T')[0];
+const removeDiacritics = s => (s||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+
+// ✅ Giờ GMT+7
+const nowHHMM = () => {
+  const d = new Date();
+  const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  const vnTime = new Date(utc + 7 * 3600000);
+  return String(vnTime.getHours()).padStart(2,'0') + ':' + String(vnTime.getMinutes()).padStart(2,'0');
+};
+
+const formatDateVN = (dateStr) => {
+  if (!dateStr) return '-';
+  const [y, m, d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+};
+
+const formatDateTimeVN = (dateStr, timeStr) => {
+  const datePart = formatDateVN(dateStr);
+  return timeStr ? `${datePart} ${timeStr}` : datePart;
+};
+
+// ============ BIẾN TOÀN CỤC ============
+let allKho = [], allNCC = [], allSP = [];
+let allPhieuNhap = [], allChiTiet = [], allThanhToan = [];
+let currentData = { chiTiet: [], tongHopNCC: [], tongHopKho: [], stats: {} };
+
+// ============ INIT ============
+async function init() {
+  updateClock();
+  setInterval(updateClock, 1000);
+  
+  // Set default dates: từ đầu tháng đến nay
+  const today = new Date();
+  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+  document.getElementById('filterTuNgay').value = firstDay.toISOString().split('T')[0];
+  document.getElementById('filterDenNgay').value = today.toISOString().split('T')[0];
+  
+  await loadData();
+  await applyFilters();
+}
+
+function updateClock() {
+  const d = new Date();
+  const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  const vnTime = new Date(utc + 7 * 3600000);
+  document.getElementById('currentTime').textContent = vnTime.toLocaleTimeString('vi-VN');
+  document.getElementById('currentDate').textContent = vnTime.toLocaleDateString('vi-VN');
+  document.getElementById('footerDate').textContent = vnTime.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  document.getElementById('footerTime').textContent = vnTime.toLocaleTimeString('vi-VN');
+}
+
+async function loadData() {
+  const [khoRes, nccRes, spRes, pnRes, ctRes, ttRes] = await Promise.all([
+    sb.from('kho').select('*').order('ten'),
+    sb.from('nha_cung_cap').select('*').order('ten'),
+    sb.from('san_pham').select('*').order('ten'),
+    sb.from('phieu_nhap').select('*'),
+    sb.from('chi_tiet_nhap').select('*, san_pham(ten, so_voi, phan_loai)'),
+    sb.from('phieu_thanh_toan_ncc').select('*')
+  ]);
+  
+  allKho = khoRes.data || [];
+  allNCC = nccRes.data || [];
+  allSP = spRes.data || [];
+  allPhieuNhap = pnRes.data || [];
+  allChiTiet = ctRes.data || [];
+  allThanhToan = ttRes.data || [];
+  
+  // Populate filter dropdowns
+  populateFilterDropdowns();
+}
+
+function populateFilterDropdowns() {
+  const khoSelect = document.getElementById('filterKho');
+  khoSelect.innerHTML = '<option value="all">🌐 Tất cả kho</option>' + 
+    allKho.map(k => `<option value="${k.id}">${k.ten}</option>`).join('');
+  
+  const nccSelect = document.getElementById('filterNCC');
+  nccSelect.innerHTML = '<option value="all">🌐 Tất cả NCC</option>' + 
+    allNCC.map(n => `<option value="${n.id}">${n.ten}</option>`).join('');
+}
+
+// ============ FILTER & CALCULATE ============
+async function applyFilters() {
+  const khoId = document.getElementById('filterKho').value;
+  const nccId = document.getElementById('filterNCC').value;
+  const tuNgay = document.getElementById('filterTuNgay').value;
+  const denNgay = document.getElementById('filterDenNgay').value;
+  
+  // Filter phiếu nhập
+  let filteredPhieu = allPhieuNhap.filter(p => {
+    if (khoId !== 'all' && p.kho_id !== khoId) return false;
+    if (nccId !== 'all' && p.ncc_id !== nccId) return false;
+    if (tuNgay && p.ngay_nhap < tuNgay) return false;
+    if (denNgay && p.ngay_nhap > denNgay) return false;
+    return true;
+  });
+  
+  const phieuIds = new Set(filteredPhieu.map(p => p.id));
+  
+  // Filter chi tiết
+  const filteredChiTiet = allChiTiet.filter(ct => phieuIds.has(ct.phieu_nhap_id));
+  
+  // Filter thanh toán (theo NCC của phiếu đã filter)
+  const nccIdsInPhieu = new Set(filteredPhieu.map(p => p.ncc_id));
+  const filteredThanhToan = allThanhToan.filter(tt => nccIdsInPhieu.has(tt.ncc_id));
+  
+  // Calculate stats
+  const stats = calculateStats(filteredPhieu, filteredChiTiet, filteredThanhToan);
+  
+  // Build detailed rows
+  const chiTietRows = buildChiTietRows(filteredPhieu, filteredChiTiet);
+  
+  // Build summary by NCC
+  const tongHopNCC = buildTongHopNCC(filteredPhieu, filteredChiTiet, filteredThanhToan);
+  
+  // Build summary by Kho
+  const tongHopKho = buildTongHopKho(filteredPhieu, filteredChiTiet);
+  
+  currentData = { chiTiet: chiTietRows, tongHopNCC, tongHopKho, stats, filteredPhieu, filteredThanhToan };
+  
+  renderAll();
+}
+
+function calculateStats(phieu, chiTiet, thanhToan) {
+  const tongSL = chiTiet.reduce((s, ct) => s + (ct.so_luong || 0), 0);
+  const tongTienNhap = phieu.reduce((s, p) => s + (p.tong_tien || 0), 0);
+  const tongDaTT = thanhToan.reduce((s, tt) => s + (tt.so_tien || 0), 0);
+  const conNo = tongTienNhap - tongDaTT;
+  const soNCC = new Set(phieu.map(p => p.ncc_id)).size;
+  
+  return {
+    soPhieu: phieu.length,
+    tongSL,
+    tongTienNhap,
+    tongDaTT,
+    conNo,
+    soNCC
+  };
+}
+
+function buildChiTietRows(phieu, chiTiet) {
+  const rows = [];
+  let stt = 1;
+  
+  // Sort phieu by date+time
+  const sortedPhieu = [...phieu].sort((a, b) => {
+    const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
+    const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
+    return tb - ta;
+  });
+  
+  for (const p of sortedPhieu) {
+    const ncc = allNCC.find(n => n.id === p.ncc_id);
+    const kho = allKho.find(k => k.id === p.kho_id);
+    const pChiTiet = chiTiet.filter(ct => ct.phieu_nhap_id === p.id);
+    
+    for (const ct of pChiTiet) {
+      const sp = ct.san_pham || allSP.find(s => s.id === ct.san_pham_id);
+      rows.push({
+        stt: stt++,
+        ngay: p.ngay_nhap,
+        gio: p.gio_tao,
+        maPhieu: p.ma_phieu,
+        tenKho: kho?.ten || '-',
+        tenNCC: ncc?.ten || '-',
+        tenSP: sp?.ten || '-',
+        soVoi: sp?.so_voi || 1,
+        phanLoai: sp?.phan_loai || '-',
+        soLuong: ct.so_luong,
+        donGia: ct.don_gia,
+        thanhTien: ct.so_luong * ct.don_gia,
+        ghiChu: p.ghi_chu
+      });
+    }
+  }
+  
+  return rows;
+}
+
+function buildTongHopNCC(phieu, chiTiet, thanhToan) {
+  const nccMap = {};
+  
+  phieu.forEach(p => {
+    const key = p.ncc_id;
+    if (!nccMap[key]) {
+      const ncc = allNCC.find(n => n.id === key);
+      nccMap[key] = {
+        ncc_id: key,
+        ten: ncc?.ten || 'NCC đã xóa',
+        sdt: ncc?.so_dien_thoai || '-',
+        diaChi: ncc?.dia_chi || '-',
+        soPhieu: 0,
+        tongNhap: 0
+      };
+    }
+    nccMap[key].soPhieu++;
+    nccMap[key].tongNhap += (p.tong_tien || 0);
+  });
+  
+  thanhToan.forEach(tt => {
+    if (nccMap[tt.ncc_id]) {
+      nccMap[tt.ncc_id].tongTT = (nccMap[tt.ncc_id].tongTT || 0) + (tt.so_tien || 0);
+    }
+  });
+  
+  return Object.values(nccMap).map(n => ({
+    ...n,
+    tongTT: n.tongTT || 0,
+    conNo: n.tongNhap - (n.tongTT || 0)
+  })).sort((a, b) => b.conNo - a.conNo);
+}
+
+function buildTongHopKho(phieu, chiTiet) {
+  const khoMap = {};
+  
+  phieu.forEach(p => {
+    const key = p.kho_id;
+    if (!khoMap[key]) {
+      const kho = allKho.find(k => k.id === key);
+      khoMap[key] = {
+        kho_id: key,
+        ten: kho?.ten || 'Kho không xác định',
+        soPhieu: 0,
+        tongSL: 0,
+        tongTien: 0
+      };
+    }
+    khoMap[key].soPhieu++;
+    khoMap[key].tongTien += (p.tong_tien || 0);
+  });
+  
+  chiTiet.forEach(ct => {
+    const phieu = phieu.find(p => p.id === ct.phieu_nhap_id);
+    if (phieu && khoMap[phieu.kho_id]) {
+      khoMap[phieu.kho_id].tongSL += (ct.so_luong || 0);
+    }
+  });
+  
+  return Object.values(khoMap).sort((a, b) => b.tongTien - a.tongTien);
+}
+
+// ============ RENDER ============
+function renderAll() {
+  renderStats();
+  renderChiTiet();
+  renderTongHopNCC();
+  renderTongHopKho();
+}
+
+function renderStats() {
+  const s = currentData.stats;
+  document.getElementById('statSoPhieu').textContent = s.soPhieu;
+  document.getElementById('statTongSL').textContent = fmtNum(s.tongSL);
+  document.getElementById('statTongTien').textContent = fmt(s.tongTienNhap);
+  document.getElementById('statDaTT').textContent = fmt(s.tongDaTT);
+  document.getElementById('statConNo').textContent = fmt(s.conNo);
+  document.getElementById('statSoNCC').textContent = s.soNCC;
+}
+
+function renderChiTiet() {
+  const tbody = document.getElementById('tbodyChiTiet');
+  if (currentData.chiTiet.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400">📭 Không có dữ liệu trong khoảng thời gian này</td></tr>';
+    document.getElementById('footTongSL').textContent = '0';
+    document.getElementById('footTongTien').textContent = '0đ';
+    return;
+  }
+  
+  let tongSL = 0, tongTien = 0;
+  tbody.innerHTML = currentData.chiTiet.map(r => {
+    tongSL += r.soLuong;
+    tongTien += r.thanhTien;
+    return `<tr>
+      <td class="text-center text-gray-500">${r.stt}</td>
+      <td class="text-xs">${formatDateTimeVN(r.ngay, r.gio)}</td>
+      <td class="font-mono font-semibold text-pink-700">${r.maPhieu}</td>
+      <td><span class="kho-badge">${r.tenKho}</span></td>
+      <td class="font-semibold">${r.tenNCC}</td>
+      <td>${r.tenSP} <span class="text-xs text-gray-500">(${r.soVoi} vòi - ${r.phanLoai})</span></td>
+      <td class="text-center font-semibold">${fmtNum(r.soLuong)}</td>
+      <td class="text-right money-cell">${fmt(r.donGia)}</td>
+      <td class="text-right money-cell font-bold text-pink-700">${fmt(r.thanhTien)}</td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('footTongSL').textContent = fmtNum(tongSL);
+  document.getElementById('footTongTien').textContent = fmt(tongTien);
+}
+
+function renderTongHopNCC() {
+  const tbody = document.getElementById('tbodyNCC');
+  if (currentData.tongHopNCC.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">📭 Không có dữ liệu</td></tr>';
+    document.getElementById('footNCCTongNhap').textContent = '0đ';
+    document.getElementById('footNCCTongTT').textContent = '0đ';
+    document.getElementById('footNCCConNo').textContent = '0đ';
+    return;
+  }
+  
+  let tongNhap = 0, tongTT = 0, tongConNo = 0;
+  tbody.innerHTML = currentData.tongHopNCC.map((r, i) => {
+    tongNhap += r.tongNhap;
+    tongTT += r.tongTT;
+    tongConNo += r.conNo;
+    const conNoClass = r.conNo > 0 ? 'money-negative' : (r.conNo < 0 ? 'money-positive' : 'money-neutral');
+    return `<tr>
+      <td class="text-center text-gray-500">${i+1}</td>
+      <td class="font-semibold">${r.ten}</td>
+      <td class="text-xs">${r.sdt}</td>
+      <td class="text-center"><span class="badge bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs">${r.soPhieu}</span></td>
+      <td class="text-right money-cell text-blue-700">${fmt(r.tongNhap)}</td>
+      <td class="text-right money-cell text-green-700">${fmt(r.tongTT)}</td>
+      <td class="text-right money-cell font-bold ${conNoClass}">${fmt(r.conNo)}</td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('footNCCTongNhap').textContent = fmt(tongNhap);
+  document.getElementById('footNCCTongTT').textContent = fmt(tongTT);
+  document.getElementById('footNCCConNo').textContent = fmt(tongConNo);
+}
+
+function renderTongHopKho() {
+  const tbody = document.getElementById('tbodyKho');
+  if (currentData.tongHopKho.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">📭 Không có dữ liệu</td></tr>';
+    document.getElementById('footKhoSoPhieu').textContent = '0';
+    document.getElementById('footKhoTongSL').textContent = '0';
+    document.getElementById('footKhoTongTien').textContent = '0đ';
+    return;
+  }
+  
+  let tongSoPhieu = 0, tongSL = 0, tongTien = 0;
+  tbody.innerHTML = currentData.tongHopKho.map((r, i) => {
+    tongSoPhieu += r.soPhieu;
+    tongSL += r.tongSL;
+    tongTien += r.tongTien;
+    return `<tr>
+      <td class="text-center text-gray-500">${i+1}</td>
+      <td class="font-semibold"><span class="kho-badge">${r.ten}</span></td>
+      <td class="text-center"><span class="badge bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">${r.soPhieu}</span></td>
+      <td class="text-right money-cell">${fmtNum(r.tongSL)}</td>
+      <td class="text-right money-cell font-bold text-yellow-700">${fmt(r.tongTien)}</td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('footKhoSoPhieu').textContent = tongSoPhieu;
+  document.getElementById('footKhoTongSL').textContent = fmtNum(tongSL);
+  document.getElementById('footKhoTongTien').textContent = fmt(tongTien);
+}
+
+function resetFilters() {
+  document.getElementById('filterKho').value = 'all';
+  document.getElementById('filterNCC').value = 'all';
+  const today = new Date();
+  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+  document.getElementById('filterTuNgay').value = firstDay.toISOString().split('T')[0];
+  document.getElementById('filterDenNgay').value = today.toISOString().split('T')[0];
+  applyFilters();
+}
+
+// ============ PDF EXPORT ============
+function getFilterInfo() {
+  const khoId = document.getElementById('filterKho').value;
+  const nccId = document.getElementById('filterNCC').value;
+  const tuNgay = document.getElementById('filterTuNgay').value;
+  const denNgay = document.getElementById('filterDenNgay').value;
+  
+  const kho = khoId === 'all' ? 'Tất cả kho' : (allKho.find(k => k.id === khoId)?.ten || 'Không xác định');
+  const ncc = nccId === 'all' ? 'Tất cả NCC' : (allNCC.find(n => n.id === nccId)?.ten || 'Không xác định');
+  
+  return { kho, ncc, tuNgay: formatDateVN(tuNgay), denNgay: formatDateVN(denNgay) };
+}
+
+function previewReport() {
+  const html = buildReportHTML(true);
+  document.getElementById('previewContent').innerHTML = html;
+  openModal('previewModal');
+}
+
+function exportPDF() {
+  const html = buildReportHTML(false);
+  const filterInfo = getFilterInfo();
+  const filename = `BaoCaoNhapHang_${filterInfo.ncc.replace(/\s+/g,'_')}_${filterInfo.tuNgay.replace(/\//g,'-')}_den_${filterInfo.denNgay.replace(/\//g,'-')}.pdf`;
+  
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;top:0;left:0;z-index:-1;background:#fff;pointer-events:none;width:210mm;padding:15mm;';
+  wrap.innerHTML = html;
+  document.body.appendChild(wrap);
+  
+  setTimeout(() => {
+    const opt = {
+      margin: 0,
+      filename,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+    html2pdf().set(opt).from(wrap.firstElementChild).save().then(() => {
+      document.body.removeChild(wrap);
+    }).catch(err => {
+      alert('Lỗi PDF: ' + err.message);
+      document.body.removeChild(wrap);
+    });
+  }, 300);
+}
+
+function buildReportHTML(isPreview) {
+  const filterInfo = getFilterInfo();
+  const s = currentData.stats;
+  const width = isPreview ? '100%' : '210mm';
+  
+  const chiTietRows = currentData.chiTiet.map(r => `
+    <tr>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:center;font-size:11px;">${r.stt}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;">${formatDateTimeVN(r.ngay, r.gio)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-family:monospace;font-size:11px;font-weight:bold;">${r.maPhieu}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;">${r.tenKho}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;font-weight:600;">${r.tenNCC}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;">${r.tenSP} (${r.soVoi} vòi)</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;">${fmtNum(r.soLuong)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;">${fmt(r.donGia)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;font-weight:bold;">${fmt(r.thanhTien)}</td>
+    </tr>
+  `).join('');
+  
+  const nccRows = currentData.tongHopNCC.map((r, i) => `
+    <tr>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:center;font-size:11px;">${i+1}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;font-weight:600;">${r.ten}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:center;font-size:11px;">${r.soPhieu}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;">${fmt(r.tongNhap)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;color:#166534;">${fmt(r.tongTT)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;font-weight:bold;color:${r.conNo > 0 ? '#dc2626' : '#166534'};">${fmt(r.conNo)}</td>
+    </tr>
+  `).join('');
+  
+  const khoRows = currentData.tongHopKho.map((r, i) => `
+    <tr>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:center;font-size:11px;">${i+1}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;font-size:11px;font-weight:600;">${r.ten}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:center;font-size:11px;">${r.soPhieu}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;">${fmtNum(r.tongSL)}</td>
+      <td style="padding:4px 6px;border:1px solid #ddd;text-align:right;font-size:11px;font-weight:bold;">${fmt(r.tongTien)}</td>
+    </tr>
+  `).join('');
+  
+  return `
+    <div style="font-family:Arial,sans-serif;width:${width};color:#000;">
+      <!-- HEADER -->
+      <div style="text-align:center;margin-bottom:20px;border-bottom:3px double #be185d;padding-bottom:12px;">
+        <div style="font-size:10px;color:#666;letter-spacing:2px;">═══════════════════════════════════</div>
+        <div style="font-size:24px;font-weight:bold;color:#be185d;margin:8px 0;">🌸 KHO LAN HỒ ĐIỆP</div>
+        <div style="font-size:11px;color:#666;">Hệ thống quản lý kho chuyên nghiệp</div>
+        <div style="font-size:10px;color:#666;letter-spacing:2px;margin-top:4px;">═══════════════════════════════════</div>
+      </div>
+      
+      <!-- TITLE -->
+      <div style="text-align:center;margin:20px 0;">
+        <h1 style="font-size:20px;font-weight:bold;color:#831843;margin:0;">BÁO CÁO THỐNG KÊ NHẬP HÀNG</h1>
+        <p style="font-size:12px;color:#666;margin:8px 0 0 0;">(Sổ chi tiết nhập kho & Tổng hợp công nợ nhà cung cấp)</p>
+      </div>
+      
+      <!-- FILTER INFO -->
+      <div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:8px;padding:12px;margin:16px 0;font-size:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><b>🏪 Kho:</b> ${filterInfo.kho}</div>
+          <div><b>🏭 Nhà cung cấp:</b> ${filterInfo.ncc}</div>
+          <div><b>📅 Từ ngày:</b> ${filterInfo.tuNgay}</div>
+          <div><b>📅 Đến ngày:</b> ${filterInfo.denNgay}</div>
+        </div>
+      </div>
+      
+      <!-- SUMMARY STATS -->
+      <div style="background:linear-gradient(135deg,#fdf2f8,#fce7f3);border-radius:8px;padding:12px;margin:16px 0;">
+        <h3 style="font-size:13px;font-weight:bold;color:#831843;margin:0 0 8px 0;">📊 TỔNG HỢP CHUNG</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:11px;">
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #ec4899;">
+            <div style="color:#666;">Tổng số phiếu</div>
+            <div style="font-size:16px;font-weight:bold;color:#be185d;">${s.soPhieu}</div>
+          </div>
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #8b5cf6;">
+            <div style="color:#666;">Tổng số lượng</div>
+            <div style="font-size:16px;font-weight:bold;color:#7c3aed;">${fmtNum(s.tongSL)} chậu</div>
+          </div>
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #3b82f6;">
+            <div style="color:#666;">Tổng giá trị nhập</div>
+            <div style="font-size:14px;font-weight:bold;color:#1d4ed8;">${fmt(s.tongTienNhap)}</div>
+          </div>
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #10b981;">
+            <div style="color:#666;">Đã thanh toán</div>
+            <div style="font-size:14px;font-weight:bold;color:#047857;">${fmt(s.tongDaTT)}</div>
+          </div>
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #ef4444;">
+            <div style="color:#666;">Còn nợ</div>
+            <div style="font-size:14px;font-weight:bold;color:#dc2626;">${fmt(s.conNo)}</div>
+          </div>
+          <div style="background:white;padding:8px;border-radius:6px;border-left:3px solid #f59e0b;">
+            <div style="color:#666;">Số NCC</div>
+            <div style="font-size:16px;font-weight:bold;color:#d97706;">${s.soNCC}</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- CHI TIẾT -->
+      <div style="margin:20px 0;">
+        <h3 style="font-size:14px;font-weight:bold;color:#831843;border-bottom:2px solid #ec4899;padding-bottom:4px;margin-bottom:8px;">
+          I. SỔ CHI TIẾT NHẬP KHO
+        </h3>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#fdf2f8;">
+              <th style="padding:6px;border:1px solid #ddd;text-align:center;width:30px;">STT</th>
+              <th style="padding:6px;border:1px solid #ddd;">Ngày giờ</th>
+              <th style="padding:6px;border:1px solid #ddd;">Mã phiếu</th>
+              <th style="padding:6px;border:1px solid #ddd;">Kho</th>
+              <th style="padding:6px;border:1px solid #ddd;">Nhà cung cấp</th>
+              <th style="padding:6px;border:1px solid #ddd;">Sản phẩm</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">SL</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Đơn giá</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chiTietRows || '<tr><td colspan="9" style="padding:20px;text-align:center;color:#999;">Không có dữ liệu</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr style="background:#fdf2f8;font-weight:bold;">
+              <td colspan="6" style="padding:6px;border:1px solid #ddd;text-align:right;">TỔNG CỘNG:</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;">${fmtNum(s.tongSL)}</td>
+              <td style="padding:6px;border:1px solid #ddd;"></td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;color:#be185d;">${fmt(s.tongTienNhap)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      
+      <!-- TỔNG HỢP NCC -->
+      <div style="margin:20px 0;">
+        <h3 style="font-size:14px;font-weight:bold;color:#831843;border-bottom:2px solid #ec4899;padding-bottom:4px;margin-bottom:8px;">
+          II. TỔNG HỢP CÔNG NỢ THEO NHÀ CUNG CẤP
+        </h3>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#fdf2f8;">
+              <th style="padding:6px;border:1px solid #ddd;text-align:center;width:30px;">STT</th>
+              <th style="padding:6px;border:1px solid #ddd;">Nhà cung cấp</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:center;">Số phiếu</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Tổng nhập</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Đã TT</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Còn nợ</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${nccRows || '<tr><td colspan="6" style="padding:20px;text-align:center;color:#999;">Không có dữ liệu</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr style="background:#fdf2f8;font-weight:bold;">
+              <td colspan="3" style="padding:6px;border:1px solid #ddd;text-align:right;">TỔNG CỘNG:</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;color:#1d4ed8;">${fmt(s.tongTienNhap)}</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;color:#047857;">${fmt(s.tongDaTT)}</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;color:#dc2626;">${fmt(s.conNo)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      
+      <!-- TỔNG HỢP KHO -->
+      <div style="margin:20px 0;">
+        <h3 style="font-size:14px;font-weight:bold;color:#831843;border-bottom:2px solid #ec4899;padding-bottom:4px;margin-bottom:8px;">
+          III. TỔNG HỢP NHẬP THEO KHO
+        </h3>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#fdf2f8;">
+              <th style="padding:6px;border:1px solid #ddd;text-align:center;width:30px;">STT</th>
+              <th style="padding:6px;border:1px solid #ddd;">Kho</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:center;">Số phiếu</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Tổng SL</th>
+              <th style="padding:6px;border:1px solid #ddd;text-align:right;">Tổng giá trị</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${khoRows || '<tr><td colspan="5" style="padding:20px;text-align:center;color:#999;">Không có dữ liệu</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr style="background:#fdf2f8;font-weight:bold;">
+              <td colspan="2" style="padding:6px;border:1px solid #ddd;text-align:right;">TỔNG CỘNG:</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:center;">${s.soPhieu}</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;">${fmtNum(s.tongSL)}</td>
+              <td style="padding:6px;border:1px solid #ddd;text-align:right;color:#d97706;">${fmt(s.tongTienNhap)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      
+      <!-- FOOTER SIGNATURE -->
+      <div style="margin-top:40px;font-size:11px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;">
+          <div style="text-align:center;">
+            <div style="font-weight:bold;margin-bottom:60px;">NGƯỜI LẬP BÁO CÁO</div>
+            <div style="border-top:1px solid #000;padding-top:4px;font-style:italic;">(Ký, ghi rõ họ tên)</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-weight:bold;margin-bottom:60px;">NGƯỜI DUYỆT</div>
+            <div style="border-top:1px solid #000;padding-top:4px;font-style:italic;">(Ký, ghi rõ họ tên)</div>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:20px;font-size:10px;color:#666;">
+          <i>Báo cáo được lập ngày ${document.getElementById('footerDate').textContent} lúc ${document.getElementById('footerTime').textContent}</i>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============ MODAL ============
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ============ START ============
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
