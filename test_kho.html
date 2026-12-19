@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>🌸 Quản Lý Kho Lan Hồ Điệp v15.2</title>
+<title>🌸 Quản Lý Kho Lan Hồ Điệp v15.3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -77,6 +77,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 .lich-su-phieu-row { cursor: pointer; transition: all 0.15s; }
 .lich-su-phieu-row:hover { background: #fdf2f8 !important; }
 .phone-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+/* ✅ Ẩn dropdown kho khi ở tab Sản phẩm */
+.kho-selector-hidden { display: none !important; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -85,7 +87,7 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="text-center mb-6 pb-4 border-b border-pink-300/30">
 <div class="text-4xl mb-2">🌸</div>
 <h1 class="text-xl font-bold">Kho Lan Hồ Điệp</h1>
-<p class="text-xs text-pink-200">Quản lý v15.2 - GMT+7</p>
+<p class="text-xs text-pink-200">Quản lý v15.3 - SP không kho</p>
 </div>
 <nav class="space-y-1 flex-1 overflow-y-auto">
 <a onclick="showTab('dashboard', this)" class="menu-item active flex items-center gap-3 p-3 rounded-lg cursor-pointer"><span>📊</span><span>Tổng quan</span></a>
@@ -100,7 +102,8 @@ table th { background: #fdf2f8; color: #831843; position: relative; }
 <div class="mt-4 p-3 bg-white/10 rounded-lg text-xs"><p class="font-semibold">🕐 <span id="currentTime"></span></p></div>
 </aside>
 <main class="flex-1 ml-64 p-6">
-<div class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
+<!-- ✅ THÊM ID để dễ ẩn/hiện -->
+<div id="khoSelectorBar" class="card p-3 mb-4 flex items-center gap-3 flex-wrap">
 <label class="font-bold text-pink-900">🏪 Kho thống kê:</label>
 <select id="currentKhoSelect" onchange="changeCurrentKho(this.value)" class="p-2 border-2 border-pink-300 rounded-lg font-semibold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400"></select>
 <div class="ml-auto text-xs text-gray-500">💡 LY DUNG RITA</div>
@@ -764,17 +767,13 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const fmt = n => new Intl.NumberFormat('vi-VN').format(n||0) + 'đ';
 const fmtNum = n => new Intl.NumberFormat('vi-VN').format(n||0);
 const now = () => new Date().toISOString().split('T')[0];
-
 // ✅ HÀM LẤY GIỜ VIỆT NAM (GMT+7) - LUÔN ĐÚNG BẤT KỂ MÚI GIỜ MÁY
 const nowHHMM = () => {
   const d = new Date();
-  // Chuyển sang UTC milliseconds
   const utc = d.getTime() + d.getTimezoneOffset() * 60000;
-  // Cộng thêm 7 giờ (GMT+7)
   const vnTime = new Date(utc + 7 * 3600000);
   return String(vnTime.getHours()).padStart(2,'0') + ':' + String(vnTime.getMinutes()).padStart(2,'0');
 };
-
 const removeDiacritics = s => (s||'').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
 const toUpper = s => (s||'').trim().toUpperCase();
 const parseMoney = v => parseInt(String(v).replace(/\D/g,'')) || 0;
@@ -1019,12 +1018,29 @@ arr.length = 0;
 }
 }
 
+// ✅ SỬA: Ẩn/hiện dropdown kho khi chuyển tab Sản phẩm
+function showTab(id, el) {
+document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+el.classList.add('active');
+
+// ✅ Ẩn dropdown kho khi ở tab Sản phẩm (vì SP hiển thị tổng tồn tất cả kho)
+const khoSelectorBar = document.getElementById('khoSelectorBar');
+if (id === 'san_pham') {
+  khoSelectorBar.classList.add('kho-selector-hidden');
+} else {
+  khoSelectorBar.classList.remove('kho-selector-hidden');
+}
+
+({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
+}
+
 // ✅ HÀM OPEN MODAL THÔNG MINH - TỰ ĐỘNG QUẢN LÝ Z-INDEX
 let modalZIndexCounter = 50;
 function openModal(id) { 
   const el = document.getElementById(id);
   if (!el) return;
-  // Nếu modal có class phân cấp z-index thì giữ nguyên, ngược lại tăng dần
   if (!el.classList.contains('modal-history') && !el.classList.contains('modal-detail') && !el.classList.contains('modal-top')) {
     modalZIndexCounter += 5;
     el.style.zIndex = modalZIndexCounter;
@@ -1035,19 +1051,10 @@ function closeModal(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove('active');
-    // Reset z-index về mặc định nếu không phải modal phân cấp
     if (!el.classList.contains('modal-history') && !el.classList.contains('modal-detail') && !el.classList.contains('modal-top')) {
       el.style.zIndex = '';
     }
   }
-}
-
-function showTab(id, el) {
-document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-el.classList.add('active');
-({dashboard:loadDashboard, san_pham:loadSanPham, nhap_kho:loadNhapKho, xuat_kho:loadXuatKho, cong_no_ncc:loadCongNoNCC, cong_no_kh:loadCongNoKH, ncc:loadNCC, khach_hang:loadKH})[id]?.();
 }
 function showLightbox(url) { document.getElementById('lightboxImg').src = url; openModal('lightboxModal'); }
 
@@ -1483,7 +1490,6 @@ san_pham_id: tr.querySelector('.nk-sp').value, so_luong: +tr.querySelector('.nk-
 if (!items.length) return alert('Thêm ít nhất 1 sản phẩm!');
 const total = items.reduce((s,i)=>s+i.so_luong*i.don_gia,0);
 const editId = nkEditId.value;
-// ✅ LƯU GIỜ GMT+7
 const payload = { ncc_id: nccId, kho_id: khoId, ngay_nhap: nkNgay.value, gio_tao: nowHHMM(), tong_tien: total, ghi_chu: nkGhiChu.value, hinh_anh_xe: tempXeImg, hinh_anh_hang: tempHangNhapImgs.length ? tempHangNhapImgs : null };
 let pnId = editId;
 if (editId) {
@@ -1530,7 +1536,6 @@ async function loadNhapKho() {
 let query = sb.from('phieu_nhap').select('*, nha_cung_cap(ten), kho(ten)');
 if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
 const { data } = await query;
-// ✅ Sort theo timestamp (ngày + giờ GMT+7) giảm dần
 const sorted = (data || []).sort((a, b) => {
 const ta = new Date(a.ngay_nhap + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
 const tb = new Date(b.ngay_nhap + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
@@ -1556,7 +1561,6 @@ async function viewNhapKho(id) {
 const { data: pn } = await sb.from('phieu_nhap').select('*, nha_cung_cap(*), kho(ten), chi_tiet_nhap(*, san_pham(ten, so_voi, phan_loai))').eq('id', id).single();
 currentViewNhapId = id;
 const allImgs = [...(pn.hinh_anh_xe?[pn.hinh_anh_xe]:[]), ...(pn.hinh_anh_hang||[])];
-// ✅ Hiển thị giờ GMT+7
 const gioHienThi = pn.gio_tao ? ` ${pn.gio_tao} (GMT+7)` : '';
 viewNhapContent.innerHTML = `
 <div class="grid grid-cols-2 gap-2 text-sm mb-4">
@@ -1726,7 +1730,6 @@ if (soTienThu > 0) {
 if (soTienThu >= total) trangThai = 'da_thanh_toan';
 else trangThai = 'thanh_toan_mot_phan';
 }
-// ✅ LƯU GIỜ GMT+7
 const payload = { khach_hang_id: khId, kho_id: khoId, ngay_xuat: xkNgay.value, gio_tao: nowHHMM(), tong_tien: total, trang_thai_thanh_toan: trangThai, ghi_chu: xkGhiChu.value, hinh_anh_hang: tempHangXuatImgs.length ? tempHangXuatImgs : null };
 let pxId = editId;
 if (editId) {
@@ -1763,10 +1766,9 @@ closeModal('xuatKhoModal'); loadXuatKho();
 }
 
 async function loadXuatKho() {
-let query = sb.from('phieu_xuat').select('*, khach_hang(ten), kho(ten)');
+let query = sb.from('phieu_xuat').select('*, khach_hang(ten, so_dien_thoai), kho(ten)');
 if (currentKhoId !== 'all') query = query.eq('kho_id', currentKhoId);
 const { data } = await query;
-// ✅ Sort theo timestamp GMT+7 giảm dần
 const sorted = (data || []).sort((a, b) => {
 const ta = new Date(a.ngay_xuat + 'T' + (a.gio_tao || '00:00') + ':00+07:00');
 const tb = new Date(b.ngay_xuat + 'T' + (b.gio_tao || '00:00') + ':00+07:00');
@@ -1818,6 +1820,7 @@ ${px.hinh_anh_hang?.length ? `<div><b class="text-sm text-gray-600 mb-2 block">�
 openModal('viewXuatModal');
 }
 
+// ============ CÔNG NỢ NCC: GROUP BY (NCC_ID, KHO_ID) ============
 async function loadCongNoNCC() {
 const q = searchCNncc?.value || '';
 const { data: nccAll } = await sb.from('nha_cung_cap').select('*');
@@ -1940,7 +1943,6 @@ ${ls.hinh_anh ? `<a href="${ls.hinh_anh}" download="${ls.hinh_anh.split('/').pop
 }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thanh toán</td></tr>';
 }
 
-// ✅ MODAL MỚI: Xem lịch sử phiếu nhập của NCC (chỉ hiện danh sách phiếu, không hiện form thu tiền)
 async function viewLichSuNhapNCC(nccId, khoId) {
 const { data: ncc } = await sb.from('nha_cung_cap').select('*').eq('id', nccId).single();
 if (!ncc) return;
@@ -2129,6 +2131,7 @@ await exportPdf(html, `SoCongNo_NCC_${ncc?.ten||''}.pdf`);
 }
 function viewLichSuNCC(nccId) { openThanhToanNCC(nccId); }
 
+// ============ CÔNG NỢ KH: GROUP BY (KH_ID, KHO_ID) ============
 async function loadCongNoKH() {
 const q = searchCNkh?.value || '';
 const { data: khAll } = await sb.from('khach_hang').select('*');
@@ -2251,7 +2254,6 @@ ${ls.hinh_anh ? `<a href="${ls.hinh_anh}" download="${ls.hinh_anh.split('/').pop
 }).join('') || '<tr><td colspan="6" class="p-3 text-center text-gray-400">Chưa có lịch sử thu tiền</td></tr>';
 }
 
-// ✅ MODAL MỚI: Xem lịch sử phiếu xuất của KH
 async function viewLichSuXuatKH(khId, khoId) {
 const { data: kh } = await sb.from('khach_hang').select('*').eq('id', khId).single();
 if (!kh) return;
